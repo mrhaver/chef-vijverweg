@@ -1,5 +1,5 @@
 -- Chef Vijverweg – AI-import vanaf een link (website of Instagram)
--- Draai dit in Supabase > SQL Editor, NA ai.sql. Veilig om opnieuw te draaien.
+-- Wordt automatisch uitgevoerd door GitHub Actions (zie README). Alleen deze map bepaalt de database.
 
 -- Aparte daglimiet voor links (null = onbeperkt)
 alter table plans add column if not exists daily_ai_urls int;

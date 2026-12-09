@@ -1,5 +1,5 @@
 -- Chef Vijverweg – databaseschema voor Supabase
--- Plak dit hele bestand in Supabase > SQL Editor en klik op "Run".
+-- Wordt automatisch uitgevoerd door GitHub Actions (zie README). Alleen deze map bepaalt de database.
 -- Het script is veilig om opnieuw te draaien op een lege database.
 
 create extension if not exists pgcrypto;

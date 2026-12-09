@@ -1,0 +1,6 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Alleen nodig voor de Supabase CLI in GitHub Actions (migraties en Edge Functions).
+  // Instellingen voor inloggen e.d. staan in het Supabase-dashboard en worden hier NIET beheerd.
+  "project_id": "chef-vijverweg"
+}

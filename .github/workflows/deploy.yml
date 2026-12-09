@@ -1,4 +1,10 @@
-name: Publiceren naar GitHub Pages
+name: Publiceren (database, functions en app)
+
+# Bij elke push naar main:
+#   1. testen en de app bouwen
+#   2. Supabase: versleutelde back-up, nieuwe migraties uitvoeren, Edge Functions deployen
+#   3. de app publiceren op GitHub Pages
+# Zonder de Supabase-geheimen wordt stap 2 overgeslagen en wordt alleen de app gepubliceerd.
 
 on:
   push:
@@ -11,8 +17,12 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  SUPABASE_PROJECT_REF: pmgumfcxelormzlackpa
+  SUPABASE_CLI_VERSION: 3.5.0
 
 jobs:
   build:
@@ -32,8 +42,83 @@ jobs:
         with:
           path: dist
 
-  deploy:
+  supabase:
     needs: build
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+      SUPABASE_YES: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Geheimen controleren
+        id: check
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$SUPABASE_DB_PASSWORD" ]; then
+            echo "::warning::SUPABASE_ACCESS_TOKEN of SUPABASE_DB_PASSWORD ontbreekt: database en Edge Functions worden overgeslagen (zie README)."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: supabase/setup-cli@v1
+        if: steps.check.outputs.enabled == 'true'
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+
+      - name: Koppelen aan Supabase-project
+        if: steps.check.outputs.enabled == 'true'
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+
+      - name: Nieuwe migraties zoeken
+        id: pending
+        if: steps.check.outputs.enabled == 'true'
+        run: |
+          supabase db push --remote --dry-run --password "$SUPABASE_DB_PASSWORD" --output-format json > dry-run.json
+          cat dry-run.json
+          result=$(tail -n 1 dry-run.json)
+          if [ "$(echo "$result" | jq -r '.upToDate')" = "true" ]; then
+            echo "Database is al bijgewerkt."
+            echo "pending=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Uit te voeren: $(echo "$result" | jq -r '.migrations | join(", ")')"
+            echo "pending=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Versleutelde back-up maken
+        if: steps.pending.outputs.pending == 'true'
+        run: |
+          if [ -z "$BACKUP_PASSWORD" ]; then
+            echo "::error::BACKUP_PASSWORD ontbreekt. Zonder back-up worden er geen migraties uitgevoerd (zie README)."
+            exit 1
+          fi
+          mkdir backup
+          supabase db dump --remote --password "$SUPABASE_DB_PASSWORD" -f backup/schema.sql
+          supabase db dump --remote --password "$SUPABASE_DB_PASSWORD" --data-only --use-copy -f backup/data.sql
+          tar czf - backup | gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSWORD" \
+            --symmetric --cipher-algo AES256 -o "backup-voor-run-${GITHUB_RUN_NUMBER}.tar.gz.gpg"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.pending.outputs.pending == 'true'
+        with:
+          name: database-backup-run-${{ github.run_number }}
+          path: backup-voor-run-*.tar.gz.gpg
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Migraties uitvoeren
+        if: steps.pending.outputs.pending == 'true'
+        run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
+
+      - name: Edge Functions deployen
+        if: steps.check.outputs.enabled == 'true'
+        # De functies controleren zelf of je bent ingelogd, daarom zonder JWT-controle van Supabase
+        run: supabase functions deploy --use-api --no-verify-jwt --yes
+
+  deploy:
+    needs: [build, supabase]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

@@ -21,7 +21,7 @@ Werkt als "app" op je beginscherm (PWA) en wordt gratis gehost op GitHub Pages, 
 ### 1. Supabase (database en inloggen)
 
 1. Maak een gratis account en een nieuw project aan op [supabase.com](https://supabase.com).
-2. Ga naar **SQL Editor**, plak de inhoud van [`supabase/schema.sql`](supabase/schema.sql) en klik **Run**.
+2. De database wordt automatisch ingericht door GitHub Actions, zie **Database en Edge Functions automatisch bijwerken** hieronder.
 3. Ga naar **Project Settings → API** en noteer de **Project URL** en de **publishable key**.
 4. Optioneel: zet onder **Authentication → Sign In / Providers → Email** de optie *Confirm email* uit,
    dan hoef je na het aanmelden niet eerst je e-mail te bevestigen.
@@ -32,7 +32,7 @@ Werkt als "app" op je beginscherm (PWA) en wordt gratis gehost op GitHub Pages, 
 
 1. Zet de Project URL en de **publishable key** in `.env.production` (de *secret key* nooit!).
 2. Repo → **Settings → Pages** → bij *Source* kies **GitHub Actions**.
-3. Ga naar **Actions** → *Publiceren naar GitHub Pages* → **Run workflow** (daarna gebeurt dit vanzelf bij elke wijziging).
+3. Ga naar **Actions** → *Publiceren (database, functions en app)* → **Run workflow** (daarna gebeurt dit vanzelf bij elke wijziging).
 4. De app staat op `https://<jouw-gebruikersnaam>.github.io/chef-vijverweg/`.
 
 > Gratis GitHub Pages vereist een openbare repo. Dat is veilig: je recepten staan niet in de code
@@ -51,14 +51,8 @@ Zonder deze stap leest de app foto's met gratis tekstherkenning op de telefoon. 
 
 1. Maak een API-key op [console.anthropic.com](https://console.anthropic.com) en zet er wat tegoed op.
 2. Supabase > **Edge Functions > Secrets**: voeg `ANTHROPIC_API_KEY` toe met die key. Zet de key nooit in de code of in een chat.
-3. Supabase > **SQL Editor**: draai `supabase/ai.sql` (abonnementen, daglimiet en verbruik).
-4. Supabase > **Edge Functions > Deploy a new function > Via Editor**: naam `recipe-from-photo`, plak de inhoud van `supabase/functions/recipe-from-photo/index.ts` en klik Deploy.
-   Met de CLI kan het ook: `supabase functions deploy recipe-from-photo`.
 
-**Importeren vanaf een link** (website of Instagram) werkt op dezelfde manier:
-
-5. Supabase > **SQL Editor**: draai `supabase/ai-url.sql` (na `ai.sql`).
-6. Deploy een tweede function `recipe-from-url` met de inhoud van `supabase/functions/recipe-from-url/index.ts`. Die gebruikt dezelfde `ANTHROPIC_API_KEY`.
+De functies `recipe-from-photo` (foto's) en `recipe-from-url` (links naar websites en Instagram) en de bijbehorende tabellen worden automatisch gedeployed.
 
 De function haalt de pagina zelf op, controleert de link (geen rare adressen, IP-adressen of andere poorten) en leest bij de meeste receptensites de receptgegevens (schema.org) uit. Bij Instagram wordt het onderschrift van een openbaar bericht gelezen. Kosten: ongeveer € 0,001 tot € 0,003 per link.
 
@@ -69,6 +63,49 @@ update households set plan = 'onbeperkt' where name = 'Vijverweg 10';
 ```
 
 Leden kunnen hun eigen abonnement niet wijzigen. Voor een betaald abonnement later: voeg een rij toe aan `plans` en zet `plan`/`plan_until` vanuit een betaal-webhook (bv. Stripe) met de service role.
+
+## Database en Edge Functions automatisch bijwerken
+
+Bij elke push naar `main` doet de workflow **Publiceren (database, functions en app)**:
+
+1. testen en de app bouwen;
+2. alleen als er nieuwe migraties zijn: een **versleutelde back-up** van de database maken (30 dagen bewaard bij de run) en daarna de migraties uit [`supabase/migrations`](supabase/migrations) uitvoeren;
+3. de Edge Functions uit [`supabase/functions`](supabase/functions) deployen;
+4. de app publiceren.
+
+Mislukt stap 2 of 3, dan wordt de app niet gepubliceerd. Supabase houdt bij welke migraties al zijn gedraaid, dus elke migratie draait maar één keer.
+
+**Eenmalig instellen:** repo → **Settings → Secrets and variables → Actions → New repository secret** (alleen zichtbaar voor de eigenaar, in een desktopbrowser):
+
+| Naam | Waar vind je het |
+| --- | --- |
+| `SUPABASE_ACCESS_TOKEN` | supabase.com → je account (rechtsboven) → **Access Tokens** → *Generate new token* |
+| `SUPABASE_DB_PASSWORD` | het databasewachtwoord van je project. Kwijt? **Project Settings → Database → Reset database password** |
+| `BACKUP_PASSWORD` | zelf verzinnen, een lang wachtwoord. Hiermee wordt de back-up versleuteld; bewaar het goed |
+
+Zonder de eerste twee wordt alleen de app gepubliceerd. Zonder `BACKUP_PASSWORD` worden er geen migraties uitgevoerd.
+
+**Databasewijziging maken:** voeg een bestand toe aan `supabase/migrations/` met een tijdstempel ervoor (bv. `20261215120000_iets.sql`) en zet in `supabase/rollbacks/` een bestand met dezelfde naam dat de wijziging ongedaan maakt.
+
+### Rollback
+
+**Actions → Rollback → Run workflow**, vul in:
+
+- *Migratie*: het versienummer om terug te draaien, bv. `20261209211800` (het script uit `supabase/rollbacks/` wordt als nieuwe migratie toegevoegd);
+- en/of *Edge Functions terugzetten naar commit*: de commit waarvan de functies weer live moeten;
+- *bevestig*: `ROLLBACK`.
+
+De workflow zet de wijziging op `main` en start daarna *Publiceren*, inclusief back-up vooraf.
+
+### Back-up terugzetten
+
+Download bij de run onder **Artifacts** het bestand `database-backup-run-…` en pak het uit:
+
+```bash
+gpg -d backup-voor-run-123.tar.gz.gpg | tar xz
+```
+
+Je krijgt `backup/schema.sql` en `backup/data.sql`. Terugzetten kan in de Supabase **SQL Editor** of met `psql`; doe dit alleen als het echt nodig is (vraag gerust om hulp).
 
 ## Lokaal ontwikkelen
 
@@ -89,7 +126,9 @@ src/
   import/           importbronnen voor recepten (zie hieronder)
   lib/api.ts        alle database-aanroepen
   lib/quantity.ts   hoeveelheden parsen, omrekenen en tonen
-supabase/schema.sql tabellen, beveiliging (RLS) en functies
+supabase/migrations  databasewijzigingen (automatisch uitgevoerd)
+supabase/rollbacks   scripts om een migratie ongedaan te maken
+supabase/functions   Edge Functions (AI voor foto's en links)
 ```
 
 ## Later uitbreiden: recepten importeren

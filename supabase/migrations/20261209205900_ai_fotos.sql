@@ -1,5 +1,5 @@
 -- Chef Vijverweg – AI-fotoherkenning: abonnementen en daglimiet
--- Draai dit in Supabase > SQL Editor, NA schema.sql. Veilig om opnieuw te draaien.
+-- Wordt automatisch uitgevoerd door GitHub Actions (zie README). Alleen deze map bepaalt de database.
 
 -- ---------------------------------------------------------------
 -- Abonnementen. Later uit te breiden met betaalde varianten (prijs, betaal-id's).

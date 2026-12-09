@@ -1,0 +1,85 @@
+name: Rollback
+
+# Handmatig starten via Actions → Rollback → Run workflow.
+# Zet de rollback als nieuwe migratie (en/of oude Edge Functions) op main en start daarna "Publiceren",
+# die eerst een versleutelde back-up maakt en dan alles uitvoert.
+
+on:
+  workflow_dispatch:
+    inputs:
+      migratie:
+        description: 'Migratie om terug te draaien: het versienummer, bv. 20261209211800 (leeg = geen)'
+        required: false
+        type: string
+      functions_commit:
+        description: 'Edge Functions terugzetten naar deze commit (leeg = niet)'
+        required: false
+        type: string
+      bevestig:
+        description: 'Typ ROLLBACK om te bevestigen'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    env:
+      MIGRATIE: ${{ inputs.migratie }}
+      FUNCTIONS_COMMIT: ${{ inputs.functions_commit }}
+      BEVESTIG: ${{ inputs.bevestig }}
+    steps:
+      - name: Invoer controleren
+        run: |
+          if [ "$BEVESTIG" != "ROLLBACK" ]; then echo "::error::Typ ROLLBACK om te bevestigen."; exit 1; fi
+          if [ -z "$MIGRATIE" ] && [ -z "$FUNCTIONS_COMMIT" ]; then echo "::error::Vul een migratie en/of een commit in."; exit 1; fi
+          if [ -n "$MIGRATIE" ] && ! [[ "$MIGRATIE" =~ ^[0-9]{14}$ ]]; then echo "::error::Een migratienummer bestaat uit 14 cijfers, bv. 20261209211800."; exit 1; fi
+          if [ -n "$FUNCTIONS_COMMIT" ] && ! [[ "$FUNCTIONS_COMMIT" =~ ^[0-9a-f]{7,40}$ ]]; then echo "::error::Dat is geen geldige commit (7-40 tekens 0-9/a-f)."; exit 1; fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Rollback-migratie toevoegen
+        if: env.MIGRATIE != ''
+        run: |
+          shopt -s nullglob
+          files=(supabase/rollbacks/${MIGRATIE}_*.sql)
+          if [ ${#files[@]} -ne 1 ]; then
+            echo "::error::Geen rollback-script gevonden voor $MIGRATIE. Beschikbaar:"
+            ls supabase/rollbacks/*.sql
+            exit 1
+          fi
+          name=$(basename "${files[0]}" .sql)
+          dest="supabase/migrations/$(date -u +%Y%m%d%H%M%S)_rollback_${name#*_}.sql"
+          { echo "-- Rollback van $name, gestart door $GITHUB_ACTOR via de Rollback-workflow."; echo; cat "${files[0]}"; } > "$dest"
+          echo "Toegevoegd: $dest"
+
+      - name: Edge Functions van oude commit terugzetten
+        if: env.FUNCTIONS_COMMIT != ''
+        run: |
+          git cat-file -e "${FUNCTIONS_COMMIT}^{commit}" || { echo "::error::Commit $FUNCTIONS_COMMIT bestaat niet."; exit 1; }
+          git rm -r -q --ignore-unmatch supabase/functions
+          git checkout "$FUNCTIONS_COMMIT" -- supabase/functions
+
+      - name: Vastleggen op main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A supabase
+          if git diff --cached --quiet; then echo "::error::Er is niets veranderd."; exit 1; fi
+          git commit -m "Rollback${MIGRATIE:+ migratie $MIGRATIE}${FUNCTIONS_COMMIT:+, Edge Functions naar $FUNCTIONS_COMMIT}"
+          git push origin main
+
+      - name: Publiceren starten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main
