@@ -66,11 +66,11 @@ function Shell() {
         </Routes>
       </div>
       <nav className="tabbar">
-        <NavLink to="/recepten"><BookOpen />Recepten</NavLink>
-        <NavLink to="/weekmenu"><CalendarDays />Weekmenu</NavLink>
-        <NavLink to="/boodschappen"><ShoppingCart />Boodschappen</NavLink>
-        <NavLink to="/ingredienten"><Carrot />Ingrediënten</NavLink>
-        <NavLink to="/instellingen"><Menu />Meer</NavLink>
+        <NavLink to="/recepten" aria-label="Recepten"><BookOpen /><span className="tab-label">Recepten</span></NavLink>
+        <NavLink to="/weekmenu" aria-label="Weekmenu"><CalendarDays /><span className="tab-label">Weekmenu</span></NavLink>
+        <NavLink to="/boodschappen" aria-label="Boodschappen"><ShoppingCart /><span className="tab-label">Boodschappen</span></NavLink>
+        <NavLink to="/ingredienten" aria-label="Ingrediënten"><Carrot /><span className="tab-label">Ingrediënten</span></NavLink>
+        <NavLink to="/instellingen" aria-label="Meer"><Menu /><span className="tab-label">Meer</span></NavLink>
       </nav>
     </div>
   );

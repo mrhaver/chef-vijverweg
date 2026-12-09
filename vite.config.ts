@@ -11,6 +11,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false, // registratie gebeurt in src/main.tsx
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Chef Vijverweg',
@@ -29,6 +30,9 @@ export default defineConfig({
         ],
       },
       workbox: {
+        cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,svg,png}'],
         runtimeCaching: [
           {
