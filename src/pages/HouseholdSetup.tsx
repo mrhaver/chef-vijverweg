@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 
 export default function HouseholdSetup() {
-  const { refresh } = useAuth();
+  const { refresh, error: loadError } = useAuth();
   const [name, setName] = useState('');
   const [householdName, setHouseholdName] = useState('Vijverweg');
   const [code, setCode] = useState('');
@@ -20,7 +20,11 @@ export default function HouseholdSetup() {
         : { p_code: code, p_display_name: name };
     const { error } = await supabase.rpc(fn, args);
     setBusy(false);
-    if (error) setError(error.message);
+    if (error?.message.includes('duplicate key')) {
+      // Je bent al lid van een huishouden: opnieuw laden in plaats van een foutmelding
+      await refresh();
+      setError('Je bent al lid van een huishouden. Lukt het niet om verder te gaan, zie de melding hieronder.');
+    } else if (error) setError(error.message);
     else await refresh();
   }
 
@@ -51,6 +55,7 @@ export default function HouseholdSetup() {
         <button disabled={busy || !name}>Aansluiten</button>
       </form>
       {error && <p className="error">{error}</p>}
+      {loadError && <p className="error">{loadError}</p>}
       <button className="link" onClick={() => supabase.auth.signOut()}>Uitloggen</button>
     </main>
   );

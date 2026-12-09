@@ -99,6 +99,15 @@ create table if not exists meal_plan (
 create index if not exists meal_plan_day on meal_plan (household_id, day);
 
 -- ---------------------------------------------------------------
+-- Rechten voor de app. Nieuwe Supabase-projecten geven die niet meer automatisch;
+-- welke rijen iemand ziet wordt hieronder door Row Level Security bepaald.
+-- ---------------------------------------------------------------
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on
+  households, household_members, ingredients, recipes, recipe_ingredients, shopping_items, meal_plan
+  to authenticated;
+
+-- ---------------------------------------------------------------
 -- Beveiliging (Row Level Security): alleen leden zien hun huishouden
 -- ---------------------------------------------------------------
 alter table households         enable row level security;

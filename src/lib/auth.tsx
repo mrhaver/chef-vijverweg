@@ -8,6 +8,7 @@ interface AuthState {
   session: Session | null;
   household: Household | null;
   displayName: string | null;
+  error: string | null;
   refresh: () => Promise<void>;
 }
 
@@ -16,6 +17,7 @@ const AuthContext = createContext<AuthState>({
   session: null,
   household: null,
   displayName: null,
+  error: null,
   refresh: async () => {},
 });
 
@@ -24,6 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [household, setHousehold] = useState<Household | null>(null);
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const loadHousehold = useCallback(async (s: Session | null) => {
     if (!s) {
@@ -31,11 +34,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       return;
     }
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('household_members')
       .select('display_name, household:households(id,name,invite_code)')
       .eq('user_id', s.user.id)
       .maybeSingle();
+    setError(error ? `Huishouden kon niet geladen worden: ${error.message}` : null);
     setHousehold((data?.household as unknown as Household) ?? null);
     setDisplayName(data?.display_name ?? null);
     setLoading(false);
@@ -56,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(() => loadHousehold(session), [loadHousehold, session]);
 
   return (
-    <AuthContext.Provider value={{ loading, session, household, displayName, refresh }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ loading, session, household, displayName, error, refresh }}>{children}</AuthContext.Provider>
   );
 }
 
