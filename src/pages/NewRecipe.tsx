@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ScanText } from 'lucide-react';
 import { importers, type RecipeDraft, type RecipeImporter } from '../import';
 import RecipeForm from '../components/RecipeForm';
+import { getAiQuota } from '../lib/api';
+import { useAsync } from '../lib/useAsync';
 
 /** Kies hoe je een recept toevoegt: van foto of zelf invoeren (later uit te breiden). */
 export default function NewRecipe() {
@@ -12,6 +14,7 @@ export default function NewRecipe() {
   const [progress, setProgress] = useState<{ fraction: number; label: string } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const pending = useRef<RecipeImporter | null>(null);
+  const { data: quota } = useAsync(getAiQuota);
 
   async function start(imp: RecipeImporter, input?: File[]) {
     setError(null);
@@ -64,7 +67,7 @@ export default function NewRecipe() {
           <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.fraction * 100)}>
             <div style={{ width: `${Math.max(4, progress.fraction * 100)}%` }} />
           </div>
-          <span className="muted small">Alles gebeurt op je telefoon, de foto wordt niet bewaard.</span>
+          <span className="muted small">De foto wordt alleen gelezen, niet bewaard.</span>
         </section>
       ) : (
         <div className="stack">
@@ -75,6 +78,18 @@ export default function NewRecipe() {
                 <strong>{imp.label}</strong>
                 <br />
                 <span className="muted small">{imp.description}</span>
+                {imp.id === 'photo' && quota && (
+                  <>
+                    <br />
+                    <span className="quota small">
+                      {quota.limit == null
+                        ? 'Onbeperkt AI-foto’s'
+                        : quota.remaining
+                          ? `Nog ${quota.remaining} van ${quota.limit} AI-foto’s vandaag`
+                          : 'AI-limiet voor vandaag bereikt, de tekst wordt op je telefoon gelezen'}
+                    </span>
+                  </>
+                )}
               </span>
             </button>
           ))}

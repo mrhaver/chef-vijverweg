@@ -1,6 +1,9 @@
 import { Camera } from 'lucide-react';
-import type { RecipeImporter } from './types';
+import type { RecipeDraft, RecipeImporter } from './types';
 import { parseRecipeText } from './parseRecipeText';
+import { aiRecipeFromPhotos, AiImportError } from './aiPhoto';
+import { matchExisting } from './matchIngredients';
+import { listIngredients } from '../lib/api';
 
 /**
  * Foto voorbereiden voor tekstherkenning: juiste kant op, niet te groot/klein,
@@ -76,19 +79,45 @@ export async function recognizeText(files: File[], onProgress?: (fraction: numbe
   }
 }
 
+/** Gratis tekstherkenning op de telefoon zelf (ook offline). */
+async function ocrRecipe(files: File[], onProgress?: (fraction: number, label: string) => void): Promise<RecipeDraft> {
+  const text = await recognizeText(files, onProgress);
+  if (text.replace(/\s/g, '').length < 15) {
+    throw new Error('Er is (bijna) geen tekst gevonden. Probeer een scherpere foto, recht van boven en met goed licht.');
+  }
+  const draft = parseRecipeText(text);
+  const known = await listIngredients().catch(() => []);
+  return { ...draft, ingredients: matchExisting(draft.ingredients, known), rawText: text };
+}
+
 export const photoImporter: RecipeImporter = {
   id: 'photo',
   label: 'Van foto',
-  description: 'Maak of kies een foto van een recept uit een boek, tijdschrift of kaartje. De tekst wordt op je telefoon gelezen.',
+  description: 'Maak of kies een foto of screenshot van een recept. De AI leest het uit en koppelt de ingrediënten aan je lijst.',
   icon: Camera,
   input: 'image',
   async run(input, onProgress) {
     const files = Array.isArray(input) ? input : input instanceof File ? [input] : [];
     if (!files.length) throw new Error('Geen foto gekozen');
-    const text = await recognizeText(files, onProgress);
-    if (text.replace(/\s/g, '').length < 15) {
-      throw new Error('Er is (bijna) geen tekst gevonden. Probeer een scherpere foto, recht van boven en met goed licht.');
+
+    if (!navigator.onLine) {
+      const draft = await ocrRecipe(files, onProgress);
+      return { ...draft, notice: 'Je bent offline, dus de tekst is op je telefoon gelezen. Controleer alles even: tekstherkenning maakt soms foutjes.' };
     }
-    return { ...parseRecipeText(text), rawText: text };
+    try {
+      const { draft, quota } = await aiRecipeFromPhotos(files, onProgress);
+      const known = await listIngredients().catch(() => []);
+      draft.ingredients = matchExisting(draft.ingredients, known).map((i, n) => ({ ...i, existing: i.existing || draft.ingredients[n].existing }));
+      const left = quota?.remaining != null ? ` Je huishouden kan vandaag nog ${quota.remaining} foto${quota.remaining === 1 ? '' : "'s"} laten lezen.` : '';
+      return { ...draft, notice: `Ingelezen door AI. Controleer alles even voor je opslaat.${left}` };
+    } catch (e) {
+      if (e instanceof AiImportError && e.code === 'no_recipe') throw e;
+      const reason = e instanceof AiImportError && e.code === 'limit'
+        ? `${e.message} Daarom is de tekst nu op je telefoon gelezen.`
+        : 'De AI was niet beschikbaar, daarom is de tekst op je telefoon gelezen.';
+      console.warn('AI-import mislukt, terugval op tekstherkenning', e);
+      const draft = await ocrRecipe(files, onProgress);
+      return { ...draft, notice: `${reason} Controleer alles even: tekstherkenning maakt soms foutjes.` };
+    }
   },
 };

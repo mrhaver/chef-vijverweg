@@ -214,6 +214,8 @@ select.small { padding-right: 28px; background-position: right 8px center; }
 .day .row a { flex: 1; min-width: 0; }
 .new-ing { flex-direction: row; align-items: center; gap: 8px; font-size: 0.85rem; }
 .new-ing select { flex: 1; min-width: 0; }
+.known-ing { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; color: var(--green); }
+.quota { display: inline-block; margin-top: 6px; color: var(--green); font-weight: 600; }
 .card > .row.between h2 { margin: 0; }
 
 /* Icons */

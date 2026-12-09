@@ -45,6 +45,24 @@ Werkt als "app" op je beginscherm (PWA) en wordt gratis gehost op GitHub Pages, 
 
 Maak een account, maak een huishouden aan en deel de uitnodigingscode (onder *Meer*) met je huisgenoten.
 
+### 4. AI-fotoherkenning (optioneel)
+
+Zonder deze stap leest de app foto's met gratis tekstherkenning op de telefoon. Met deze stap leest Claude Haiku 5.5 het recept (veel nauwkeuriger) en koppelt het de ingrediënten aan je bestaande lijst. Kosten: ongeveer € 0,001 per foto.
+
+1. Maak een API-key op [console.anthropic.com](https://console.anthropic.com) en zet er wat tegoed op.
+2. Supabase > **Edge Functions > Secrets**: voeg `ANTHROPIC_API_KEY` toe met die key. Zet de key nooit in de code of in een chat.
+3. Supabase > **SQL Editor**: draai `supabase/ai.sql` (abonnementen, daglimiet en verbruik).
+4. Supabase > **Edge Functions > Deploy a new function > Via Editor**: naam `recipe-from-photo`, plak de inhoud van `supabase/functions/recipe-from-photo/index.ts` en klik Deploy.
+   Met de CLI kan het ook: `supabase functions deploy recipe-from-photo`.
+
+Elk huishouden heeft een abonnement (`households.plan`): `gratis` = 5 AI-foto's per dag, `onbeperkt` = geen limiet. Is de limiet op, dan valt de app terug op de tekstherkenning op de telefoon. Een huishouden onbeperkt maken:
+
+```sql
+update households set plan = 'onbeperkt' where name = 'Vijverweg 10';
+```
+
+Leden kunnen hun eigen abonnement niet wijzigen. Voor een betaald abonnement later: voeg een rij toe aan `plans` en zet `plan`/`plan_until` vanuit een betaal-webhook (bv. Stripe) met de service role.
+
 ## Lokaal ontwikkelen
 
 ```bash

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, X } from 'lucide-react';
+import { Check, Plus, X } from 'lucide-react';
 import type { DraftIngredient, RecipeDraft } from '../import';
 import { listIngredients, listTags, saveRecipe } from '../lib/api';
 import TagInput from './TagInput';
@@ -18,7 +18,7 @@ interface Props {
 
 type Line = DraftIngredient & { qtyText: string; key: number };
 let nextKey = 1;
-const toLine = (d: DraftIngredient): Line => ({ ...d, qtyText: formatQuantity(d.quantity), key: nextKey++ });
+const toLine = ({ existing: _e, ...d }: DraftIngredient): Line => ({ ...d, qtyText: formatQuantity(d.quantity), key: nextKey++ });
 const emptyLine = (): Line => toLine({ name: '', quantity: null, unit: '' });
 
 export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
@@ -79,13 +79,15 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
           </button>
         </header>
         <h1>{recipeId ? 'Recept bewerken' : 'Nieuw recept'}</h1>
-        {initial.rawText && (
+        {(initial.notice || initial.rawText) && (
           <div className="notice stack">
-            <span>Ingevuld vanaf je foto. Controleer alles even: tekstherkenning maakt soms foutjes.</span>
-            <details>
-              <summary>Herkende tekst bekijken</summary>
-              <pre className="raw-text">{initial.rawText}</pre>
-            </details>
+            <span>{initial.notice ?? 'Ingevuld vanaf je foto. Controleer alles even: tekstherkenning maakt soms foutjes.'}</span>
+            {initial.rawText && (
+              <details>
+                <summary>Herkende tekst bekijken</summary>
+                <pre className="raw-text">{initial.rawText}</pre>
+              </details>
+            )}
           </div>
         )}
 
@@ -141,6 +143,9 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
                 <input className="unit small" list="units" placeholder="g" value={l.unit ?? ''} onChange={(e) => setLine(l.key, { unit: e.target.value })} aria-label="Eenheid" />
                 <input className="grow small" placeholder="Opmerking" value={l.note ?? ''} onChange={(e) => setLine(l.key, { note: e.target.value })} aria-label="Opmerking" />
               </div>
+              {l.name.trim() && known(l.name) && (
+                <span className="known-ing"><Check size={14} /> Staat al in je ingrediëntenlijst</span>
+              )}
               {l.name.trim() && !known(l.name) && (
                 <label className="new-ing">
                   Nieuw ingrediënt, afdeling:

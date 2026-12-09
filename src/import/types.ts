@@ -10,6 +10,8 @@ export interface DraftIngredient {
   unit: string | null;
   note?: string | null;
   category?: string;
+  /** true als het ingrediënt al in de lijst van het huishouden staat */
+  existing?: boolean;
 }
 
 export interface RecipeDraft {
@@ -24,6 +26,8 @@ export interface RecipeDraft {
   ingredients: DraftIngredient[];
   /** Herkende ruwe tekst, om naast het formulier te tonen */
   rawText?: string;
+  /** Uitleg boven het formulier, bv. hoe het recept is ingelezen */
+  notice?: string;
 }
 
 export interface RecipeImporter {

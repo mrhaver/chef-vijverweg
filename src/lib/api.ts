@@ -223,3 +223,20 @@ export async function addMeal(householdId: string, day: string, recipeId: string
 export async function removeMeal(id: string) {
   check(await supabase.from('meal_plan').delete().eq('id', id));
 }
+
+// ---------- AI-fotoherkenning ----------
+
+export interface AiQuota {
+  plan: string;
+  plan_name: string;
+  limit: number | null; // null = onbeperkt
+  used: number;
+  remaining: number | null;
+}
+
+/** Hoeveel AI-foto's het huishouden vandaag nog heeft; null als de AI nog niet is ingesteld. */
+export async function getAiQuota(): Promise<AiQuota | null> {
+  const { data, error } = await supabase.rpc('ai_quota');
+  if (error) return null;
+  return (data as AiQuota | null) ?? null;
+}
