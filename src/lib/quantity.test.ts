@@ -39,3 +39,15 @@ describe('formatQuantity', () => {
     expect(formatQuantity(133.33)).toBe('133');
   });
 });
+
+import { standardUnit } from './api';
+describe('standardUnit', () => {
+  it('herkent standaard eenheden, ook voluit geschreven', () => {
+    expect(standardUnit('g')).toBe('g');
+    expect(standardUnit('gram')).toBe('g');
+    expect(standardUnit('Eetlepels')).toBe('el');
+    expect(standardUnit('tenen')).toBe('teen');
+    expect(standardUnit('pond')).toBeNull();
+    expect(standardUnit('')).toBeNull();
+  });
+});

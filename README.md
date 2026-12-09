@@ -6,6 +6,7 @@ Werkt als "app" op je beginscherm (PWA) en wordt gratis gehost op GitHub Pages, 
 
 ## Functies
 
+- **Recept van foto**: foto van een boek of kaartje wordt op de telefoon gelezen (gratis tekstherkenning) en ingevuld in het formulier
 - **Recepten** handmatig toevoegen: titel, personen, tijd, labels, ingrediënten, stappen, bron (boek, website) en foto-link
 - **Vaste ingrediëntenlijst** met categorieën (afdeling in de winkel); nieuwe ingrediënten worden automatisch toegevoegd bij het opslaan van een recept
 - **Zoeken** op naam, label of ingrediënt, bv. `kip paprika` toont recepten met kip én paprika
@@ -70,13 +71,13 @@ supabase/schema.sql tabellen, beveiliging (RLS) en functies
 
 Elke manier om een recept toe te voegen is een *importer* in `src/import/` die een `RecipeDraft`
 oplevert. Die draft opent in het normale receptformulier, zodat je altijd kunt controleren voor je opslaat.
-Nu is er alleen `manual.ts`. Ideeën voor later:
+Nu zijn er `manual.ts` (zelf invoeren) en `photo.ts` (foto → tekstherkenning met Tesseract.js → `parseRecipeText.ts`). Ideeën voor later:
 
 | Importer | Hoe |
 |---|---|
 | Link van website | Pagina ophalen (via een Supabase Edge Function i.v.m. CORS) en de `schema.org/Recipe`-gegevens uitlezen die de meeste receptsites hebben |
-| Foto uit boek | Foto uploaden naar Supabase Storage en tekst herkennen (OCR of een AI-model), daarna opsplitsen |
-| Geplakte tekst | Tekst uit WhatsApp/notities opsplitsen in ingrediënten en stappen |
+| Betere fotoherkenning | Een AI-model (via een Supabase Edge Function) voor handschrift en lastige opmaak |
+| Geplakte tekst | Tekst uit WhatsApp/notities door `parseRecipeText` halen (de ontleder bestaat al) |
 
 Een nieuwe importer toevoegen = een bestand in `src/import/` dat `RecipeImporter` implementeert en het
 registreren in `src/import/index.ts`. Zodra er meer dan één is, toont *+ Nieuw* automatisch een keuzescherm.

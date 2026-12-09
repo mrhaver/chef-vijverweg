@@ -79,6 +79,15 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
           </button>
         </header>
         <h1>{recipeId ? 'Recept bewerken' : 'Nieuw recept'}</h1>
+        {initial.rawText && (
+          <div className="notice stack">
+            <span>Ingevuld vanaf je foto. Controleer alles even: tekstherkenning maakt soms foutjes.</span>
+            <details>
+              <summary>Herkende tekst bekijken</summary>
+              <pre className="raw-text">{initial.rawText}</pre>
+            </details>
+          </div>
+        )}
 
         <section className="card stack">
           <label>

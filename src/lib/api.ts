@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
-import type { Ingredient, MealPlanEntry, Recipe, RecipeIngredient, ShoppingItem } from './types';
+import { UNITS, type Ingredient, type MealPlanEntry, type Recipe, type RecipeIngredient, type ShoppingItem } from './types';
+import { normalizeUnit } from '../import/parseRecipeText';
 import type { RecipeDraft } from '../import';
 import { scaleQuantity } from './quantity';
 
@@ -28,11 +29,29 @@ export async function deleteIngredient(id: string) {
   }
 }
 
-/** Zoekt ingrediënt op naam (hoofdletterongevoelig) of maakt het aan. */
-export async function findOrCreateIngredient(householdId: string, all: Ingredient[], name: string, category?: string): Promise<Ingredient> {
+/** Eenheid die als standaard eenheid mag dienen (bv. "gram" → "g"), anders null */
+export function standardUnit(unit: string | null | undefined): string | null {
+  const u = unit?.trim();
+  if (!u) return null;
+  const norm = normalizeUnit(u) ?? u.toLowerCase();
+  return UNITS.includes(norm) ? norm : null;
+}
+
+/**
+ * Zoekt ingrediënt op naam (hoofdletterongevoelig) of maakt het aan.
+ * De eenheid uit het recept wordt de standaard eenheid als die nog niet is ingesteld.
+ */
+export async function findOrCreateIngredient(householdId: string, all: Ingredient[], name: string, category?: string, unit?: string | null): Promise<Ingredient> {
+  const defaultUnit = standardUnit(unit);
   const found = all.find((i) => i.name.toLowerCase() === name.trim().toLowerCase());
-  if (found) return found;
-  const created = await upsertIngredient(householdId, { name, category: category ?? 'Overig' });
+  if (found) {
+    if (!found.default_unit && defaultUnit) {
+      const updated = await upsertIngredient(householdId, { ...found, default_unit: defaultUnit });
+      Object.assign(found, updated);
+    }
+    return found;
+  }
+  const created = await upsertIngredient(householdId, { name, category: category ?? 'Overig', default_unit: defaultUnit });
   all.push(created);
   return created;
 }
@@ -85,7 +104,7 @@ export async function saveRecipe(
   let pos = 0;
   for (const di of draft.ingredients) {
     if (!di.name.trim()) continue;
-    const ing = await findOrCreateIngredient(householdId, allIngredients, di.name, di.category);
+    const ing = await findOrCreateIngredient(householdId, allIngredients, di.name, di.category, di.unit);
     lines.push({ ingredient_id: ing.id, quantity: di.quantity, unit: di.unit || null, note: di.note || null, position: pos++ });
   }
   if (lines.length) check(await supabase.from('recipe_ingredients').insert(lines.map((l) => ({ ...l, recipe_id: recipeId }))));

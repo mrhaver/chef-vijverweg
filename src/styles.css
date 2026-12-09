@@ -413,3 +413,12 @@ input, textarea, select, .tag-input { transition: border-color 0.2s, box-shadow 
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Recept van foto */
+.scan-progress { align-items: center; text-align: center; padding: 28px 16px; }
+.scan-icon { color: var(--green); animation: scan-pulse 1.4s ease-in-out infinite; }
+@keyframes scan-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.08); opacity: 0.7; } }
+.progress { width: 100%; height: 8px; border-radius: 999px; background: var(--green-soft); overflow: hidden; }
+.progress > div { height: 100%; border-radius: 999px; background: var(--green); transition: width 0.3s var(--ease-out); }
+.raw-text { white-space: pre-wrap; font-size: 0.8rem; max-height: 240px; overflow: auto; background: #fff; padding: 10px; border-radius: 8px; margin: 8px 0 0; }
+details summary { cursor: pointer; color: var(--green); font-weight: 600; }

@@ -36,6 +36,12 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png}'],
         runtimeCaching: [
           {
+            // Tekstherkenning (Tesseract) en Nederlands taalbestand: na de eerste keer offline beschikbaar
+            urlPattern: ({ url }) => url.hostname === 'cdn.jsdelivr.net' && /\/npm\/(tesseract|@tesseract)/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'ocr', expiration: { maxEntries: 20 }, cacheableResponse: { statuses: [0, 200] } },
+          },
+          {
             // Supabase-data: eerst netwerk, offline terugvallen op laatst geladen versie
             urlPattern: ({ url }) => url.hostname.endsWith('supabase.co') && url.pathname.startsWith('/rest/'),
             handler: 'NetworkFirst',

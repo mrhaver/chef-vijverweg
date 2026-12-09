@@ -11,7 +11,7 @@ export const CATEGORIES = [
   'Overig',
 ] as const;
 
-export const UNITS = ['', 'g', 'kg', 'ml', 'dl', 'l', 'el', 'tl', 'snufje', 'stuk', 'teen', 'blik', 'pak', 'bos', 'plak'];
+export const UNITS = ['', 'g', 'kg', 'ml', 'cl', 'dl', 'l', 'el', 'tl', 'snufje', 'scheutje', 'stuk', 'teen', 'blik', 'pak', 'zak', 'pot', 'fles', 'bos', 'takje', 'plak', 'kopje', 'handvol'];
 
 export interface Household {
   id: string;

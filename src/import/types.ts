@@ -22,6 +22,8 @@ export interface RecipeDraft {
   source?: string;
   image_url?: string;
   ingredients: DraftIngredient[];
+  /** Herkende ruwe tekst, om naast het formulier te tonen */
+  rawText?: string;
 }
 
 export interface RecipeImporter {
@@ -31,5 +33,5 @@ export interface RecipeImporter {
   icon: LucideIcon;
   /** 'none' = direct naar leeg formulier; 'url' / 'text' / 'image' = eerst invoer vragen */
   input: 'none' | 'url' | 'text' | 'image';
-  run(input?: string | File): Promise<RecipeDraft>;
+  run(input?: string | File | File[], onProgress?: (fraction: number, label: string) => void): Promise<RecipeDraft>;
 }
