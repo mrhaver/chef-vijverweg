@@ -426,3 +426,5 @@ input, textarea, select, .tag-input { transition: border-color 0.2s, box-shadow 
 .progress > div { height: 100%; border-radius: 999px; background: var(--green); transition: width 0.3s var(--ease-out); }
 .raw-text { white-space: pre-wrap; font-size: 0.8rem; max-height: 240px; overflow: auto; background: #fff; padding: 10px; border-radius: 8px; margin: 8px 0 0; }
 details summary { cursor: pointer; color: var(--green); font-weight: 600; }
+.url-form .error { margin: 0; }
+.url-form input[aria-invalid="true"] { border-color: var(--danger); }

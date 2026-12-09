@@ -55,7 +55,14 @@ Zonder deze stap leest de app foto's met gratis tekstherkenning op de telefoon. 
 4. Supabase > **Edge Functions > Deploy a new function > Via Editor**: naam `recipe-from-photo`, plak de inhoud van `supabase/functions/recipe-from-photo/index.ts` en klik Deploy.
    Met de CLI kan het ook: `supabase functions deploy recipe-from-photo`.
 
-Elk huishouden heeft een abonnement (`households.plan`): `gratis` = 5 AI-foto's per dag, `onbeperkt` = geen limiet. Is de limiet op, dan valt de app terug op de tekstherkenning op de telefoon. Een huishouden onbeperkt maken:
+**Importeren vanaf een link** (website of Instagram) werkt op dezelfde manier:
+
+5. Supabase > **SQL Editor**: draai `supabase/ai-url.sql` (na `ai.sql`).
+6. Deploy een tweede function `recipe-from-url` met de inhoud van `supabase/functions/recipe-from-url/index.ts`. Die gebruikt dezelfde `ANTHROPIC_API_KEY`.
+
+De function haalt de pagina zelf op, controleert de link (geen rare adressen, IP-adressen of andere poorten) en leest bij de meeste receptensites de receptgegevens (schema.org) uit. Bij Instagram wordt het onderschrift van een openbaar bericht gelezen. Kosten: ongeveer € 0,001 tot € 0,003 per link.
+
+Elk huishouden heeft een abonnement (`households.plan`): `gratis` = 5 AI-foto's en 20 AI-links per dag, `onbeperkt` = geen limiet. Is de limiet op, dan valt de app terug op de tekstherkenning op de telefoon (foto's) of op de receptgegevens van de website zelf (links). Een huishouden onbeperkt maken:
 
 ```sql
 update households set plan = 'onbeperkt' where name = 'Vijverweg 10';

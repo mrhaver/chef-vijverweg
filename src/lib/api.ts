@@ -232,6 +232,9 @@ export interface AiQuota {
   limit: number | null; // null = onbeperkt
   used: number;
   remaining: number | null;
+  url_limit?: number | null; // links; null = onbeperkt
+  url_used?: number;
+  url_remaining?: number | null;
 }
 
 /** Hoeveel AI-foto's het huishouden vandaag nog heeft; null als de AI nog niet is ingesteld. */

@@ -1,12 +1,13 @@
-import { useRef, useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, ScanText } from 'lucide-react';
+import { ChevronLeft, ClipboardPaste, Link, ScanText } from 'lucide-react';
 import { importers, type RecipeDraft, type RecipeImporter } from '../import';
 import RecipeForm from '../components/RecipeForm';
 import { getAiQuota } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
+import { cleanUrlInput } from '../import/url';
 
-/** Kies hoe je een recept toevoegt: van foto of zelf invoeren (later uit te breiden). */
+/** Kies hoe je een recept toevoegt: van foto, van link of zelf invoeren. */
 export default function NewRecipe() {
   const navigate = useNavigate();
   const [draft, setDraft] = useState<RecipeDraft | null>(null);
@@ -15,15 +16,20 @@ export default function NewRecipe() {
   const fileInput = useRef<HTMLInputElement>(null);
   const pending = useRef<RecipeImporter | null>(null);
   const { data: quota } = useAsync(getAiQuota);
+  const [urlMode, setUrlMode] = useState<RecipeImporter | null>(null);
+  const [url, setUrl] = useState('');
+  const [urlError, setUrlError] = useState<string | null>(null);
 
-  async function start(imp: RecipeImporter, input?: File[]) {
+  async function start(imp: RecipeImporter, input?: File[] | string) {
     setError(null);
+    setUrlError(null);
     try {
-      if (imp.input === 'image') setProgress({ fraction: 0, label: 'Voorbereiden…' });
+      if (imp.input !== 'none') setProgress({ fraction: 0, label: 'Voorbereiden…' });
       const d = await imp.run(input, (fraction, label) => setProgress({ fraction, label }));
       setDraft(d);
     } catch (e) {
-      setError((e as Error).message);
+      if (imp.input === 'url') setUrlError((e as Error).message);
+      else setError((e as Error).message);
     } finally {
       setProgress(null);
     }
@@ -33,8 +39,38 @@ export default function NewRecipe() {
     if (imp.input === 'image') {
       pending.current = imp;
       fileInput.current?.click();
+    } else if (imp.input === 'url') {
+      setUrlMode(imp);
+      setError(null);
     } else start(imp);
   }
+
+  function submitUrl(e: FormEvent) {
+    e.preventDefault();
+    if (!urlMode) return;
+    try {
+      setUrl(cleanUrlInput(url));
+    } catch (err) {
+      setUrlError((err as Error).message);
+      return;
+    }
+    start(urlMode, url);
+  }
+
+  async function paste() {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        setUrl(text.trim());
+        setUrlError(null);
+      }
+    } catch {
+      setUrlError('Plakken lukt niet automatisch. Houd het veld ingedrukt en kies Plakken.');
+    }
+  }
+
+  const quotaText = (limit: number | null | undefined, remaining: number | null | undefined, what: string, full: string) =>
+    limit == null ? `Onbeperkt ${what}` : remaining ? `Nog ${remaining} van ${limit} ${what} vandaag` : full;
 
   if (draft) return <RecipeForm initial={draft} recipeId={null} onSaved={(id) => navigate(`/recepten/${id}`, { replace: true })} />;
 
@@ -67,8 +103,46 @@ export default function NewRecipe() {
           <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.fraction * 100)}>
             <div style={{ width: `${Math.max(4, progress.fraction * 100)}%` }} />
           </div>
-          <span className="muted small">De foto wordt alleen gelezen, niet bewaard.</span>
+          <span className="muted small">{urlMode ? 'Dit duurt meestal 5 tot 15 seconden.' : 'De foto wordt alleen gelezen, niet bewaard.'}</span>
         </section>
+      ) : urlMode ? (
+        <form className="card stack url-form" onSubmit={submitUrl} noValidate>
+          <label htmlFor="recipe-url" className="row" style={{ gap: 8 }}>
+            <Link size={20} /> <strong>Link naar het recept</strong>
+          </label>
+          <div className="row">
+            <input
+              id="recipe-url"
+              className="grow"
+              type="url"
+              inputMode="url"
+              autoFocus
+              autoComplete="off"
+              placeholder="https://… of instagram.com/p/…"
+              value={url}
+              onChange={(e) => {
+                setUrl(e.target.value);
+                setUrlError(null);
+              }}
+              aria-invalid={Boolean(urlError)}
+              aria-describedby="url-help"
+            />
+            {'clipboard' in navigator && 'readText' in navigator.clipboard && (
+              <button type="button" className="icon" onClick={paste} aria-label="Plakken">
+                <ClipboardPaste size={20} />
+              </button>
+            )}
+          </div>
+          {urlError && <p className="error" role="alert">{urlError}</p>}
+          <span id="url-help" className="muted small">
+            Werkt met de meeste receptensites en openbare Instagram-berichten (recept in het onderschrift).
+            {quota && <> <span className="quota">{quotaText(quota.url_limit, quota.url_remaining, 'AI-links', 'AI-limiet voor links bereikt voor vandaag')}</span></>}
+          </span>
+          <div className="row between">
+            <button type="button" className="link" onClick={() => { setUrlMode(null); setUrlError(null); }}>Andere manier</button>
+            <button className="primary" disabled={!url.trim()}>Ophalen</button>
+          </div>
+        </form>
       ) : (
         <div className="stack">
           {importers.map((imp, idx) => (
@@ -82,12 +156,14 @@ export default function NewRecipe() {
                   <>
                     <br />
                     <span className="quota small">
-                      {quota.limit == null
-                        ? 'Onbeperkt AI-foto’s'
-                        : quota.remaining
-                          ? `Nog ${quota.remaining} van ${quota.limit} AI-foto’s vandaag`
-                          : 'AI-limiet voor vandaag bereikt, de tekst wordt op je telefoon gelezen'}
+                      {quotaText(quota.limit, quota.remaining, 'AI-foto’s', 'AI-limiet voor vandaag bereikt, de tekst wordt op je telefoon gelezen')}
                     </span>
+                  </>
+                )}
+                {imp.id === 'url' && quota && 'url_limit' in quota && (
+                  <>
+                    <br />
+                    <span className="quota small">{quotaText(quota.url_limit, quota.url_remaining, 'AI-links', 'AI-limiet voor links bereikt voor vandaag')}</span>
                   </>
                 )}
               </span>
