@@ -1,0 +1,46 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+
+// Op GitHub Pages draait de app onder /<repo-naam>/. Lokaal onder /.
+const base = process.env.VITE_BASE ?? '/';
+
+export default defineConfig({
+  base,
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+      manifest: {
+        name: 'Chef Vijverweg',
+        short_name: 'Chef Vijverweg',
+        description: 'Recepten, boodschappen en weekmenu voor het huishouden',
+        lang: 'nl',
+        theme_color: '#2f6b4f',
+        background_color: '#faf7f2',
+        display: 'standalone',
+        start_url: '.',
+        scope: '.',
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        runtimeCaching: [
+          {
+            // Supabase-data: eerst netwerk, offline terugvallen op laatst geladen versie
+            urlPattern: ({ url }) => url.hostname.endsWith('supabase.co') && url.pathname.startsWith('/rest/'),
+            handler: 'NetworkFirst',
+            method: 'GET',
+            options: { cacheName: 'supabase-data', networkTimeoutSeconds: 4 },
+          },
+        ],
+      },
+    }),
+  ],
+  test: { environment: 'node' },
+} as any);

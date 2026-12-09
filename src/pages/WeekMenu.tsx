@@ -1,0 +1,109 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { addMeal, addRecipeToShopping, getRecipe, listMealPlan, listRecipes, removeMeal } from '../lib/api';
+import { useHouseholdId } from '../lib/auth';
+import { addDays, dayLabel, startOfWeek, toISODate } from '../lib/dates';
+import { supabase } from '../lib/supabase';
+import { useAsync } from '../lib/useAsync';
+
+export default function WeekMenu() {
+  const householdId = useHouseholdId();
+  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
+  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
+  const from = toISODate(days[0]);
+  const to = toISODate(days[6]);
+  const { data: meals, reload } = useAsync(() => listMealPlan(from, to), [from, to]);
+  const { data: recipes } = useAsync(listRecipes);
+  const [busy, setBusy] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const today = toISODate(new Date());
+
+  useEffect(() => {
+    const ch = supabase
+      .channel('meal_plan')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'meal_plan' }, () => reload())
+      .subscribe();
+    return () => {
+      supabase.removeChannel(ch);
+    };
+  }, [reload]);
+
+  async function weekToShopping() {
+    if (!meals?.length) return;
+    setBusy(true);
+    for (const m of meals) {
+      const r = await getRecipe(m.recipe_id);
+      await addRecipeToShopping(householdId, r, m.servings);
+    }
+    setBusy(false);
+    setToast('Hele week op de boodschappenlijst gezet 🛒');
+    setTimeout(() => setToast(null), 2500);
+  }
+
+  return (
+    <main className="page">
+      <h1>Weekmenu</h1>
+      <div className="row between">
+        <button onClick={() => setWeekStart(addDays(weekStart, -7))}>‹ Vorige</button>
+        <strong>Week {weekNumber(weekStart)}</strong>
+        <button onClick={() => setWeekStart(addDays(weekStart, 7))}>Volgende ›</button>
+      </div>
+
+      {days.map((d) => {
+        const iso = toISODate(d);
+        const dayMeals = (meals ?? []).filter((m) => m.day === iso);
+        return (
+          <section key={iso} className={`card day ${iso === today ? 'today' : ''}`}>
+            <h3>{dayLabel(d)}</h3>
+            {dayMeals.map((m) => (
+              <div key={m.id} className="row between">
+                <Link to={`/recepten/${m.recipe_id}`}>
+                  {m.recipe?.title} <span className="muted small">({m.servings} pers.)</span>
+                </Link>
+                <button
+                  className="icon"
+                  aria-label="Verwijderen"
+                  onClick={async () => {
+                    await removeMeal(m.id);
+                    reload();
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+            <select
+              value=""
+              onChange={async (e) => {
+                const r = recipes?.find((x) => x.id === e.target.value);
+                if (!r) return;
+                await addMeal(householdId, iso, r.id, r.servings);
+                reload();
+              }}
+            >
+              <option value="">+ Recept kiezen…</option>
+              {recipes?.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.title}
+                </option>
+              ))}
+            </select>
+          </section>
+        );
+      })}
+
+      <button className="primary full" disabled={busy || !meals?.length} onClick={weekToShopping}>
+        {busy ? 'Bezig…' : 'Hele week op boodschappenlijst'}
+      </button>
+      {toast && <div className="toast">{toast}</div>}
+    </main>
+  );
+}
+
+function weekNumber(d: Date): number {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil(((t.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+}

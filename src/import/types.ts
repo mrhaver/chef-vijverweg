@@ -1,0 +1,33 @@
+// Uitbreidbaar importsysteem.
+// Elke importbron (handmatig, website-link, foto, geplakte tekst, ...) levert een RecipeDraft op.
+// Die draft wordt in het receptformulier geopend, zodat je altijd nog kunt controleren voor je opslaat.
+
+export interface DraftIngredient {
+  name: string;           // wordt gekoppeld aan (of toegevoegd aan) de ingrediëntenlijst
+  quantity: number | null;
+  unit: string | null;
+  note?: string | null;
+  category?: string;
+}
+
+export interface RecipeDraft {
+  title: string;
+  description?: string;
+  servings?: number;
+  prep_minutes?: number | null;
+  steps: string[];
+  tags?: string[];
+  source?: string;
+  image_url?: string;
+  ingredients: DraftIngredient[];
+}
+
+export interface RecipeImporter {
+  id: string;
+  label: string;
+  description: string;
+  icon: string;
+  /** 'none' = direct naar leeg formulier; 'url' / 'text' / 'image' = eerst invoer vragen */
+  input: 'none' | 'url' | 'text' | 'image';
+  run(input?: string | File): Promise<RecipeDraft>;
+}

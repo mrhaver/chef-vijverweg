@@ -1,0 +1,70 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { supabase } from './supabase';
+import type { Household } from './types';
+
+interface AuthState {
+  loading: boolean;
+  session: Session | null;
+  household: Household | null;
+  displayName: string | null;
+  refresh: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthState>({
+  loading: true,
+  session: null,
+  household: null,
+  displayName: null,
+  refresh: async () => {},
+});
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [household, setHousehold] = useState<Household | null>(null);
+  const [displayName, setDisplayName] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const loadHousehold = useCallback(async (s: Session | null) => {
+    if (!s) {
+      setHousehold(null);
+      setLoading(false);
+      return;
+    }
+    const { data } = await supabase
+      .from('household_members')
+      .select('display_name, household:households(id,name,invite_code)')
+      .eq('user_id', s.user.id)
+      .maybeSingle();
+    setHousehold((data?.household as unknown as Household) ?? null);
+    setDisplayName(data?.display_name ?? null);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      loadHousehold(data.session);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+      setSession(s);
+      loadHousehold(s);
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [loadHousehold]);
+
+  const refresh = useCallback(() => loadHousehold(session), [loadHousehold, session]);
+
+  return (
+    <AuthContext.Provider value={{ loading, session, household, displayName, refresh }}>{children}</AuthContext.Provider>
+  );
+}
+
+export const useAuth = () => useContext(AuthContext);
+
+/** Huishouden-id voor ingelogde pagina's (App toont die pagina's pas als het huishouden bekend is). */
+export function useHouseholdId(): string {
+  const { household } = useAuth();
+  if (!household) throw new Error('Geen huishouden geladen');
+  return household.id;
+}

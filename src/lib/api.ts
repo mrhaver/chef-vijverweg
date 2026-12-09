@@ -1,0 +1,200 @@
+import { supabase } from './supabase';
+import type { Ingredient, MealPlanEntry, Recipe, RecipeIngredient, ShoppingItem } from './types';
+import type { RecipeDraft } from '../import';
+import { scaleQuantity } from './quantity';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function check(res: { data: any; error: { message: string } | null }): any {
+  if (res.error) throw new Error(res.error.message);
+  return res.data;
+}
+
+// ---------- Ingrediënten ----------
+export async function listIngredients(): Promise<Ingredient[]> {
+  return check(await supabase.from('ingredients').select('id,name,category,default_unit').order('name'));
+}
+
+export async function upsertIngredient(householdId: string, ing: Partial<Ingredient> & { name: string }): Promise<Ingredient> {
+  const row = { household_id: householdId, name: ing.name.trim(), category: ing.category ?? 'Overig', default_unit: ing.default_unit ?? null };
+  if (ing.id) return check(await supabase.from('ingredients').update(row).eq('id', ing.id).select().single());
+  return check(await supabase.from('ingredients').insert(row).select().single());
+}
+
+export async function deleteIngredient(id: string) {
+  const { error } = await supabase.from('ingredients').delete().eq('id', id);
+  if (error) {
+    if (error.code === '23503') throw new Error('Dit ingrediënt wordt nog in een recept gebruikt.');
+    throw new Error(error.message);
+  }
+}
+
+/** Zoekt ingrediënt op naam (hoofdletterongevoelig) of maakt het aan. */
+export async function findOrCreateIngredient(householdId: string, all: Ingredient[], name: string, category?: string): Promise<Ingredient> {
+  const found = all.find((i) => i.name.toLowerCase() === name.trim().toLowerCase());
+  if (found) return found;
+  const created = await upsertIngredient(householdId, { name, category: category ?? 'Overig' });
+  all.push(created);
+  return created;
+}
+
+// ---------- Recepten ----------
+const RECIPE_SELECT = '*, recipe_ingredients(id,ingredient_id,quantity,unit,note,position, ingredient:ingredients(id,name,category,default_unit))';
+
+export async function listRecipes(): Promise<Recipe[]> {
+  return check(await supabase.from('recipes').select(RECIPE_SELECT).order('title'));
+}
+
+export async function getRecipe(id: string): Promise<Recipe> {
+  const r: Recipe = check(await supabase.from('recipes').select(RECIPE_SELECT).eq('id', id).single());
+  r.recipe_ingredients?.sort((a, b) => a.position - b.position);
+  return r;
+}
+
+export async function saveRecipe(
+  householdId: string,
+  id: string | null,
+  draft: RecipeDraft,
+  allIngredients: Ingredient[],
+): Promise<string> {
+  const row = {
+    household_id: householdId,
+    title: draft.title.trim(),
+    description: draft.description?.trim() || null,
+    servings: draft.servings || 4,
+    prep_minutes: draft.prep_minutes ?? null,
+    steps: draft.steps.map((s) => s.trim()).filter(Boolean),
+    tags: (draft.tags ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean),
+    source: draft.source?.trim() || null,
+    image_url: draft.image_url?.trim() || null,
+    updated_at: new Date().toISOString(),
+  };
+  let recipeId = id;
+  if (recipeId) {
+    check(await supabase.from('recipes').update(row).eq('id', recipeId));
+    check(await supabase.from('recipe_ingredients').delete().eq('recipe_id', recipeId));
+  } else {
+    recipeId = (check(await supabase.from('recipes').insert(row).select('id').single()) as { id: string }).id;
+  }
+  const lines: Omit<RecipeIngredient, 'id'>[] = [];
+  let pos = 0;
+  for (const di of draft.ingredients) {
+    if (!di.name.trim()) continue;
+    const ing = await findOrCreateIngredient(householdId, allIngredients, di.name, di.category);
+    lines.push({ ingredient_id: ing.id, quantity: di.quantity, unit: di.unit || null, note: di.note || null, position: pos++ });
+  }
+  if (lines.length) check(await supabase.from('recipe_ingredients').insert(lines.map((l) => ({ ...l, recipe_id: recipeId }))));
+  return recipeId!;
+}
+
+export async function deleteRecipe(id: string) {
+  check(await supabase.from('recipes').delete().eq('id', id));
+}
+
+export function recipeToDraft(r: Recipe): RecipeDraft {
+  return {
+    title: r.title,
+    description: r.description ?? '',
+    servings: r.servings,
+    prep_minutes: r.prep_minutes,
+    steps: r.steps.length ? r.steps : [''],
+    tags: r.tags,
+    source: r.source ?? '',
+    image_url: r.image_url ?? '',
+    ingredients: (r.recipe_ingredients ?? []).map((ri) => ({
+      name: ri.ingredient?.name ?? '',
+      category: ri.ingredient?.category,
+      quantity: ri.quantity,
+      unit: ri.unit,
+      note: ri.note,
+    })),
+  };
+}
+
+// ---------- Delen ----------
+export async function enableSharing(id: string): Promise<string> {
+  const token = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+  check(await supabase.from('recipes').update({ share_token: token }).eq('id', id));
+  return token;
+}
+
+export async function disableSharing(id: string) {
+  check(await supabase.from('recipes').update({ share_token: null }).eq('id', id));
+}
+
+export function shareUrl(token: string): string {
+  return `${location.origin}${location.pathname}#/gedeeld/${token}`;
+}
+
+export async function getSharedRecipe(token: string): Promise<(RecipeDraft & { ingredients: { name: string; category: string; quantity: number | null; unit: string | null; note: string | null }[] }) | null> {
+  return check(await supabase.rpc('get_shared_recipe', { p_token: token }));
+}
+
+export async function importSharedRecipe(token: string): Promise<string> {
+  return check(await supabase.rpc('import_shared_recipe', { p_token: token }));
+}
+
+// ---------- Boodschappen ----------
+export async function listShopping(): Promise<ShoppingItem[]> {
+  return check(await supabase.from('shopping_items').select('*').order('created_at'));
+}
+
+export async function addShoppingItem(householdId: string, item: Omit<ShoppingItem, 'id' | 'checked'>, existing: ShoppingItem[]) {
+  // Samenvoegen met bestaand, nog niet afgevinkt item van hetzelfde ingrediënt en dezelfde eenheid
+  const match = existing.find(
+    (e) =>
+      !e.checked &&
+      (item.ingredient_id ? e.ingredient_id === item.ingredient_id : e.name.toLowerCase() === item.name.toLowerCase()) &&
+      (e.unit ?? '') === (item.unit ?? ''),
+  );
+  if (match && (match.quantity != null || item.quantity == null)) {
+    const quantity = match.quantity != null && item.quantity != null ? match.quantity + item.quantity : match.quantity;
+    check(await supabase.from('shopping_items').update({ quantity }).eq('id', match.id));
+    match.quantity = quantity;
+    return;
+  }
+  const created: ShoppingItem = check(
+    await supabase.from('shopping_items').insert({ ...item, household_id: householdId }).select().single(),
+  );
+  existing.push(created);
+}
+
+export async function addRecipeToShopping(householdId: string, recipe: Recipe, servings: number) {
+  const existing = await listShopping();
+  for (const ri of recipe.recipe_ingredients ?? []) {
+    if (!ri.ingredient) continue;
+    await addShoppingItem(
+      householdId,
+      {
+        ingredient_id: ri.ingredient_id,
+        name: ri.ingredient.name,
+        category: ri.ingredient.category,
+        quantity: scaleQuantity(ri.quantity, recipe.servings, servings),
+        unit: ri.unit,
+      },
+      existing,
+    );
+  }
+}
+
+export async function setChecked(id: string, checked: boolean) {
+  check(await supabase.from('shopping_items').update({ checked }).eq('id', id));
+}
+
+export async function deleteShoppingItems(ids: string[]) {
+  if (ids.length) check(await supabase.from('shopping_items').delete().in('id', ids));
+}
+
+// ---------- Weekmenu ----------
+export async function listMealPlan(from: string, to: string): Promise<MealPlanEntry[]> {
+  return check(
+    await supabase.from('meal_plan').select('*, recipe:recipes(id,title)').gte('day', from).lte('day', to).order('created_at'),
+  );
+}
+
+export async function addMeal(householdId: string, day: string, recipeId: string, servings: number) {
+  check(await supabase.from('meal_plan').insert({ household_id: householdId, day, recipe_id: recipeId, servings }));
+}
+
+export async function removeMeal(id: string) {
+  check(await supabase.from('meal_plan').delete().eq('id', id));
+}

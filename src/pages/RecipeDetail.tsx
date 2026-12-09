@@ -1,0 +1,147 @@
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  addMeal,
+  addRecipeToShopping,
+  deleteRecipe,
+  disableSharing,
+  enableSharing,
+  getRecipe,
+  shareUrl,
+} from '../lib/api';
+import { useHouseholdId } from '../lib/auth';
+import { toISODate } from '../lib/dates';
+import { formatAmount, scaleQuantity } from '../lib/quantity';
+import { useAsync } from '../lib/useAsync';
+
+export default function RecipeDetail() {
+  const { id } = useParams();
+  const householdId = useHouseholdId();
+  const navigate = useNavigate();
+  const { data: recipe, error, setData } = useAsync(() => getRecipe(id!), [id]);
+  const [servings, setServings] = useState<number | null>(null);
+  const [planDay, setPlanDay] = useState(toISODate(new Date()));
+  const [toast, setToast] = useState<string | null>(null);
+
+  if (error) return <main className="page"><p className="error">{error}</p></main>;
+  if (!recipe) return <main className="page"><p className="muted">Laden…</p></main>;
+
+  const people = servings ?? recipe.servings;
+  const flash = (m: string) => {
+    setToast(m);
+    setTimeout(() => setToast(null), 2500);
+  };
+
+  async function share() {
+    const token = recipe!.share_token ?? (await enableSharing(recipe!.id));
+    setData({ ...recipe!, share_token: token });
+    const url = shareUrl(token);
+    if (navigator.share) await navigator.share({ title: recipe!.title, url }).catch(() => {});
+    else {
+      await navigator.clipboard.writeText(url);
+      flash('Link gekopieerd');
+    }
+  }
+
+  async function stopSharing() {
+    await disableSharing(recipe!.id);
+    setData({ ...recipe!, share_token: null });
+    flash('Deellink uitgezet');
+  }
+
+  return (
+    <main className="page">
+      <header className="row between">
+        <button className="link" onClick={() => navigate(-1)}>‹ Terug</button>
+        <Link to={`/recepten/${recipe.id}/bewerken`} className="button">Bewerken</Link>
+      </header>
+      {recipe.image_url && <img className="hero-img" src={recipe.image_url} alt="" />}
+      <h1>{recipe.title}</h1>
+      {recipe.description && <p>{recipe.description}</p>}
+      <p className="muted small">
+        {recipe.prep_minutes ? `${recipe.prep_minutes} min · ` : ''}
+        {recipe.tags.join(', ')}
+        {recipe.source ? ` · Bron: ${recipe.source}` : ''}
+      </p>
+
+      <section className="card">
+        <div className="row between">
+          <h2>Ingrediënten</h2>
+          <div className="stepper" aria-label="Aantal personen">
+            <button onClick={() => setServings(Math.max(1, people - 1))}>−</button>
+            <span>{people} pers.</span>
+            <button onClick={() => setServings(people + 1)}>+</button>
+          </div>
+        </div>
+        <ul className="ingredients">
+          {recipe.recipe_ingredients?.map((ri) => (
+            <li key={ri.id}>
+              <span className="amount">{formatAmount(scaleQuantity(ri.quantity, recipe.servings, people), ri.unit)}</span>
+              <span>
+                {ri.ingredient?.name}
+                {ri.note && <span className="muted">, {ri.note}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <button
+          className="primary full"
+          onClick={async () => {
+            await addRecipeToShopping(householdId, recipe, people);
+            flash('Op de boodschappenlijst gezet 🛒');
+          }}
+        >
+          Op boodschappenlijst ({people} pers.)
+        </button>
+      </section>
+
+      <section className="card">
+        <h2>Bereiding</h2>
+        <ol className="steps">
+          {recipe.steps.map((s, i) => (
+            <li key={i}>{s}</li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="card stack">
+        <h2>Inplannen</h2>
+        <div className="row">
+          <input type="date" value={planDay} onChange={(e) => setPlanDay(e.target.value)} />
+          <button
+            onClick={async () => {
+              await addMeal(householdId, planDay, recipe.id, people);
+              flash('Toegevoegd aan weekmenu 📅');
+            }}
+          >
+            Op weekmenu
+          </button>
+        </div>
+      </section>
+
+      <section className="card stack">
+        <h2>Delen</h2>
+        <button onClick={share}>🔗 Deel recept via link</button>
+        {recipe.share_token && (
+          <>
+            <p className="muted small break">{shareUrl(recipe.share_token)}</p>
+            <button className="link" onClick={stopSharing}>Deellink uitzetten</button>
+          </>
+        )}
+      </section>
+
+      <button
+        className="danger full"
+        onClick={async () => {
+          if (confirm(`"${recipe.title}" verwijderen?`)) {
+            await deleteRecipe(recipe.id);
+            navigate('/recepten', { replace: true });
+          }
+        }}
+      >
+        Recept verwijderen
+      </button>
+      {toast && <div className="toast">{toast}</div>}
+    </main>
+  );
+}

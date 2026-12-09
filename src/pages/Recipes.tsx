@@ -1,0 +1,79 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { listRecipes } from '../lib/api';
+import { useAsync } from '../lib/useAsync';
+import type { Recipe } from '../lib/types';
+
+function haystack(r: Recipe): string {
+  return [r.title, r.description ?? '', ...r.tags, ...(r.recipe_ingredients ?? []).map((ri) => ri.ingredient?.name ?? '')]
+    .join(' ')
+    .toLowerCase();
+}
+
+export default function Recipes() {
+  const { data: recipes, error, loading } = useAsync(listRecipes);
+  const [query, setQuery] = useState('');
+  const [tag, setTag] = useState<string | null>(null);
+
+  const tags = useMemo(() => [...new Set((recipes ?? []).flatMap((r) => r.tags))].sort(), [recipes]);
+
+  const filtered = useMemo(() => {
+    // Alle zoekwoorden moeten voorkomen, bv. "kip paprika" = recepten met kip én paprika
+    const terms = query.toLowerCase().split(/[\s,]+/).filter(Boolean);
+    return (recipes ?? []).filter((r) => {
+      if (tag && !r.tags.includes(tag)) return false;
+      const h = haystack(r);
+      return terms.every((t) => h.includes(t));
+    });
+  }, [recipes, query, tag]);
+
+  return (
+    <main className="page">
+      <header className="row between">
+        <h1>Recepten</h1>
+        <Link className="button primary" to="/recepten/nieuw">+ Nieuw</Link>
+      </header>
+      <input
+        type="search"
+        className="search"
+        placeholder="Zoek op naam of ingrediënt, bv. kip paprika"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      {tags.length > 0 && (
+        <div className="chips">
+          {tags.map((t) => (
+            <button key={t} className={`chip ${tag === t ? 'active' : ''}`} onClick={() => setTag(tag === t ? null : t)}>
+              {t}
+            </button>
+          ))}
+        </div>
+      )}
+      {loading && <p className="muted">Laden…</p>}
+      {error && <p className="error">{error}</p>}
+      {!loading && recipes?.length === 0 && (
+        <div className="empty">
+          <p>Nog geen recepten.</p>
+          <Link className="button primary" to="/recepten/nieuw">Voeg je eerste recept toe</Link>
+        </div>
+      )}
+      <ul className="recipe-list">
+        {filtered.map((r) => (
+          <li key={r.id}>
+            <Link to={`/recepten/${r.id}`} className="recipe-card">
+              {r.image_url ? <img src={r.image_url} alt="" loading="lazy" /> : <div className="thumb">🍲</div>}
+              <div>
+                <strong>{r.title}</strong>
+                <span className="muted small">
+                  {r.servings} pers.{r.prep_minutes ? ` · ${r.prep_minutes} min` : ''}
+                  {r.tags.length ? ` · ${r.tags.join(', ')}` : ''}
+                </span>
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {recipes && recipes.length > 0 && filtered.length === 0 && <p className="muted">Geen recepten gevonden.</p>}
+    </main>
+  );
+}
