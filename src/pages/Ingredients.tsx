@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { Plus } from 'lucide-react';
 import { deleteIngredient, listIngredients, upsertIngredient } from '../lib/api';
 import { useHouseholdId } from '../lib/auth';
 import { CATEGORIES, UNITS, type Ingredient } from '../lib/types';
@@ -49,7 +50,7 @@ export default function Ingredients() {
     <main className="page">
       <header className="row between">
         <h1>Ingrediënten</h1>
-        <button className="primary" onClick={() => setEditing({ name: query, category: 'Overig', default_unit: '' })}>+ Nieuw</button>
+        <button className="primary" onClick={() => setEditing({ name: query, category: 'Overig', default_unit: '' })}><Plus size={18} /> Nieuw</button>
       </header>
       <input type="search" className="search" placeholder="Zoeken…" value={query} onChange={(e) => setQuery(e.target.value)} />
       {error && <p className="error">{error}</p>}

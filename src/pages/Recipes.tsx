@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ChefHat, Plus, Search } from 'lucide-react';
 import { listRecipes } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
 import type { Recipe } from '../lib/types';
@@ -31,8 +32,10 @@ export default function Recipes() {
     <main className="page">
       <header className="row between">
         <h1>Recepten</h1>
-        <Link className="button primary" to="/recepten/nieuw">+ Nieuw</Link>
+        <Link className="button primary" to="/recepten/nieuw"><Plus size={18} /> Nieuw</Link>
       </header>
+      <div className="search-wrap">
+      <Search size={18} />
       <input
         type="search"
         className="search"
@@ -40,6 +43,7 @@ export default function Recipes() {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
+      </div>
       {tags.length > 0 && (
         <div className="chips">
           {tags.map((t) => (
@@ -54,14 +58,14 @@ export default function Recipes() {
       {!loading && recipes?.length === 0 && (
         <div className="empty">
           <p>Nog geen recepten.</p>
-          <Link className="button primary" to="/recepten/nieuw">Voeg je eerste recept toe</Link>
+          <Link className="button primary" to="/recepten/nieuw"><Plus size={18} /> Voeg je eerste recept toe</Link>
         </div>
       )}
       <ul className="recipe-list">
         {filtered.map((r) => (
           <li key={r.id}>
             <Link to={`/recepten/${r.id}`} className="recipe-card">
-              {r.image_url ? <img src={r.image_url} alt="" loading="lazy" /> : <div className="thumb">🍲</div>}
+              {r.image_url ? <img src={r.image_url} alt="" loading="lazy" /> : <div className="thumb"><ChefHat size={28} /></div>}
               <div>
                 <strong>{r.title}</strong>
                 <span className="muted small">

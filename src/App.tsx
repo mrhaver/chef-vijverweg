@@ -1,4 +1,5 @@
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import { BookOpen, CalendarDays, Carrot, Menu, ShoppingCart } from 'lucide-react';
 import { useAuth } from './lib/auth';
 import { isConfigured } from './lib/supabase';
 import Login from './pages/Login';
@@ -65,11 +66,11 @@ function Shell() {
         </Routes>
       </div>
       <nav className="tabbar">
-        <NavLink to="/recepten"><span>📖</span>Recepten</NavLink>
-        <NavLink to="/weekmenu"><span>📅</span>Weekmenu</NavLink>
-        <NavLink to="/boodschappen"><span>🛒</span>Boodschappen</NavLink>
-        <NavLink to="/ingredienten"><span>🥕</span>Ingrediënten</NavLink>
-        <NavLink to="/instellingen"><span>⚙️</span>Meer</NavLink>
+        <NavLink to="/recepten"><BookOpen />Recepten</NavLink>
+        <NavLink to="/weekmenu"><CalendarDays />Weekmenu</NavLink>
+        <NavLink to="/boodschappen"><ShoppingCart />Boodschappen</NavLink>
+        <NavLink to="/ingredienten"><Carrot />Ingrediënten</NavLink>
+        <NavLink to="/instellingen"><Menu />Meer</NavLink>
       </nav>
     </div>
   );

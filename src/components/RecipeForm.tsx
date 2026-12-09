@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Plus, X } from 'lucide-react';
 import type { DraftIngredient, RecipeDraft } from '../import';
-import { listIngredients, saveRecipe } from '../lib/api';
+import { listIngredients, listTags, saveRecipe } from '../lib/api';
+import TagInput from './TagInput';
+import StepsEditor from './StepsEditor';
 import { useHouseholdId } from '../lib/auth';
 import { formatQuantity, parseQuantity } from '../lib/quantity';
 import { CATEGORIES, UNITS } from '../lib/types';
@@ -23,7 +26,7 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
   const navigate = useNavigate();
   const { data: allIngredients } = useAsync(listIngredients);
   const [draft, setDraft] = useState<RecipeDraft>(initial);
-  const [tagsText, setTagsText] = useState((initial.tags ?? []).join(', '));
+  const { data: allTags } = useAsync(listTags);
   const [lines, setLines] = useState<Line[]>(initial.ingredients.length ? initial.ingredients.map(toLine) : [emptyLine()]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,12 +40,6 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
     setLine(key, { name, ...(k ? { category: k.category } : {}) });
     const line = lines.find((l) => l.key === key);
     if (k?.default_unit && line && !line.unit) setLine(key, { unit: k.default_unit });
-  }
-
-  function setStep(i: number, v: string) {
-    const steps = [...draft.steps];
-    steps[i] = v;
-    set('steps', steps);
   }
 
   async function submit(e: FormEvent) {
@@ -61,7 +58,6 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
         recipeId,
         {
           ...draft,
-          tags: tagsText.split(','),
           ingredients: lines.map(({ qtyText, key: _k, ...l }) => ({ ...l, quantity: parseQuantity(qtyText) })),
         },
         allIngredients ?? [],
@@ -109,10 +105,10 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
               />
             </label>
           </div>
-          <label>
-            Labels (met komma's)
-            <input value={tagsText} onChange={(e) => setTagsText(e.target.value)} placeholder="bv. pasta, vegetarisch, snel" />
-          </label>
+          <div className="field">
+            <span className="field-label">Labels</span>
+            <TagInput value={draft.tags ?? []} onChange={(t) => set('tags', t)} suggestions={allTags ?? []} placeholder="bv. pasta (Enter om toe te voegen)" />
+          </div>
         </section>
 
         <section className="card stack">
@@ -126,39 +122,32 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
           {lines.map((l) => (
             <div key={l.key} className="ing-line">
               <div className="row">
-                <input className="qty" inputMode="decimal" placeholder="250" value={l.qtyText} onChange={(e) => setLine(l.key, { qtyText: e.target.value })} aria-label="Hoeveelheid" />
-                <input className="unit" list="units" placeholder="g" value={l.unit ?? ''} onChange={(e) => setLine(l.key, { unit: e.target.value })} aria-label="Eenheid" />
                 <input className="grow" list="ingredient-names" placeholder="Ingrediënt" value={l.name} onChange={(e) => onIngredientName(l.key, e.target.value)} aria-label="Ingrediënt" />
                 <button type="button" className="icon" aria-label="Verwijderen" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>
-                  ✕
+                  <X size={18} />
                 </button>
               </div>
               <div className="row">
-                <input className="grow small" placeholder="Opmerking (bv. fijngesneden)" value={l.note ?? ''} onChange={(e) => setLine(l.key, { note: e.target.value })} />
-                {l.name.trim() && !known(l.name) && (
-                  <select className="small" value={l.category ?? 'Overig'} onChange={(e) => setLine(l.key, { category: e.target.value })} aria-label="Categorie nieuw ingrediënt">
+                <input className="qty small" inputMode="decimal" placeholder="250" value={l.qtyText} onChange={(e) => setLine(l.key, { qtyText: e.target.value })} aria-label="Hoeveelheid" />
+                <input className="unit small" list="units" placeholder="g" value={l.unit ?? ''} onChange={(e) => setLine(l.key, { unit: e.target.value })} aria-label="Eenheid" />
+                <input className="grow small" placeholder="Opmerking" value={l.note ?? ''} onChange={(e) => setLine(l.key, { note: e.target.value })} aria-label="Opmerking" />
+              </div>
+              {l.name.trim() && !known(l.name) && (
+                <label className="new-ing">
+                  Nieuw ingrediënt, afdeling:
+                  <select className="small" value={l.category ?? 'Overig'} onChange={(e) => setLine(l.key, { category: e.target.value })}>
                     {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
                   </select>
-                )}
-              </div>
-              {l.name.trim() && !known(l.name) && <span className="muted small">Nieuw ingrediënt, wordt aan je lijst toegevoegd</span>}
+                </label>
+              )}
             </div>
           ))}
-          <button type="button" onClick={() => setLines((ls) => [...ls, emptyLine()])}>+ Ingrediënt</button>
+          <button type="button" onClick={() => setLines((ls) => [...ls, emptyLine()])}><Plus size={18} /> Ingrediënt</button>
         </section>
 
         <section className="card stack">
           <h2>Bereiding</h2>
-          {draft.steps.map((s, i) => (
-            <div key={i} className="row top">
-              <span className="step-nr">{i + 1}</span>
-              <textarea className="grow" rows={3} value={s} onChange={(e) => setStep(i, e.target.value)} />
-              <button type="button" className="icon" aria-label="Stap verwijderen" onClick={() => set('steps', draft.steps.filter((_, j) => j !== i))}>
-                ✕
-              </button>
-            </div>
-          ))}
-          <button type="button" onClick={() => set('steps', [...draft.steps, ''])}>+ Stap</button>
+          <StepsEditor value={draft.steps} onChange={(steps) => set('steps', steps)} />
         </section>
 
         <section className="card stack">

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { CalendarPlus, ChevronLeft, Link2Off, Pencil, Share2, ShoppingCart, Trash2 } from 'lucide-react';
+import Stepper from '../components/Stepper';
 import {
   addMeal,
   addRecipeToShopping,
@@ -52,8 +54,8 @@ export default function RecipeDetail() {
   return (
     <main className="page">
       <header className="row between">
-        <button className="link" onClick={() => navigate(-1)}>‹ Terug</button>
-        <Link to={`/recepten/${recipe.id}/bewerken`} className="button">Bewerken</Link>
+        <button className="link" onClick={() => navigate(-1)}><ChevronLeft size={20} /> Terug</button>
+        <Link to={`/recepten/${recipe.id}/bewerken`} className="button"><Pencil size={16} /> Bewerken</Link>
       </header>
       {recipe.image_url && <img className="hero-img" src={recipe.image_url} alt="" />}
       <h1>{recipe.title}</h1>
@@ -67,11 +69,7 @@ export default function RecipeDetail() {
       <section className="card">
         <div className="row between">
           <h2>Ingrediënten</h2>
-          <div className="stepper" aria-label="Aantal personen">
-            <button onClick={() => setServings(Math.max(1, people - 1))}>−</button>
-            <span>{people} pers.</span>
-            <button onClick={() => setServings(people + 1)}>+</button>
-          </div>
+          <Stepper value={people} onChange={setServings} />
         </div>
         <ul className="ingredients">
           {recipe.recipe_ingredients?.map((ri) => (
@@ -88,10 +86,10 @@ export default function RecipeDetail() {
           className="primary full"
           onClick={async () => {
             await addRecipeToShopping(householdId, recipe, people);
-            flash('Op de boodschappenlijst gezet 🛒');
+            flash('Op de boodschappenlijst gezet');
           }}
         >
-          Op boodschappenlijst ({people} pers.)
+          <ShoppingCart size={18} /> Op boodschappenlijst ({people} pers.)
         </button>
       </section>
 
@@ -111,21 +109,21 @@ export default function RecipeDetail() {
           <button
             onClick={async () => {
               await addMeal(householdId, planDay, recipe.id, people);
-              flash('Toegevoegd aan weekmenu 📅');
+              flash('Toegevoegd aan weekmenu');
             }}
           >
-            Op weekmenu
+            <CalendarPlus size={18} /> Op weekmenu
           </button>
         </div>
       </section>
 
       <section className="card stack">
         <h2>Delen</h2>
-        <button onClick={share}>🔗 Deel recept via link</button>
+        <button onClick={share}><Share2 size={18} /> Deel recept via link</button>
         {recipe.share_token && (
           <>
             <p className="muted small break">{shareUrl(recipe.share_token)}</p>
-            <button className="link" onClick={stopSharing}>Deellink uitzetten</button>
+            <button className="link" onClick={stopSharing}><Link2Off size={16} /> Deellink uitzetten</button>
           </>
         )}
       </section>
@@ -139,7 +137,7 @@ export default function RecipeDetail() {
           }
         }}
       >
-        Recept verwijderen
+        <Trash2 size={18} /> Recept verwijderen
       </button>
       {toast && <div className="toast">{toast}</div>}
     </main>

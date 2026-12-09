@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, ShoppingCart, X } from 'lucide-react';
 import { addMeal, addRecipeToShopping, getRecipe, listMealPlan, listRecipes, removeMeal } from '../lib/api';
 import { useHouseholdId } from '../lib/auth';
 import { addDays, dayLabel, startOfWeek, toISODate } from '../lib/dates';
@@ -36,7 +37,7 @@ export default function WeekMenu() {
       await addRecipeToShopping(householdId, r, m.servings);
     }
     setBusy(false);
-    setToast('Hele week op de boodschappenlijst gezet 🛒');
+    setToast('Hele week op de boodschappenlijst gezet');
     setTimeout(() => setToast(null), 2500);
   }
 
@@ -44,9 +45,9 @@ export default function WeekMenu() {
     <main className="page">
       <h1>Weekmenu</h1>
       <div className="row between">
-        <button onClick={() => setWeekStart(addDays(weekStart, -7))}>‹ Vorige</button>
+        <button onClick={() => setWeekStart(addDays(weekStart, -7))}><ChevronLeft size={18} /> Vorige</button>
         <strong>Week {weekNumber(weekStart)}</strong>
-        <button onClick={() => setWeekStart(addDays(weekStart, 7))}>Volgende ›</button>
+        <button onClick={() => setWeekStart(addDays(weekStart, 7))}>Volgende <ChevronRight size={18} /></button>
       </div>
 
       {days.map((d) => {
@@ -68,7 +69,7 @@ export default function WeekMenu() {
                     reload();
                   }}
                 >
-                  ✕
+                  <X size={18} />
                 </button>
               </div>
             ))}
@@ -93,7 +94,7 @@ export default function WeekMenu() {
       })}
 
       <button className="primary full" disabled={busy || !meals?.length} onClick={weekToShopping}>
-        {busy ? 'Bezig…' : 'Hele week op boodschappenlijst'}
+        <ShoppingCart size={18} /> {busy ? 'Bezig…' : 'Hele week op boodschappenlijst'}
       </button>
       {toast && <div className="toast">{toast}</div>}
     </main>

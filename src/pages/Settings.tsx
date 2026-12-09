@@ -1,3 +1,4 @@
+import { LogOut, UserPlus } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { useAsync } from '../lib/useAsync';
@@ -28,7 +29,7 @@ export default function Settings() {
         <p>
           Uitnodigingscode: <strong className="code">{household!.invite_code}</strong>
         </p>
-        <button onClick={shareInvite}>Iemand uitnodigen</button>
+        <button onClick={shareInvite}><UserPlus size={18} /> Iemand uitnodigen</button>
         <h3>Leden</h3>
         <ul className="plain">
           {members?.map((m) => (
@@ -42,7 +43,7 @@ export default function Settings() {
         <p className="muted">
           Ingelogd als {displayName ?? ''} ({session?.user.email})
         </p>
-        <button onClick={() => supabase.auth.signOut()}>Uitloggen</button>
+        <button onClick={() => supabase.auth.signOut()}><LogOut size={18} /> Uitloggen</button>
       </section>
       <section className="card">
         <h3>Op je beginscherm zetten</h3>

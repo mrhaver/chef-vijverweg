@@ -5,7 +5,7 @@ import { useAuth } from '../lib/auth';
 export default function HouseholdSetup() {
   const { refresh, error: loadError } = useAuth();
   const [name, setName] = useState('');
-  const [householdName, setHouseholdName] = useState('Vijverweg');
+  const [householdName, setHouseholdName] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -41,7 +41,7 @@ export default function HouseholdSetup() {
         <h2>Nieuw huishouden</h2>
         <label>
           Naam huishouden
-          <input required value={householdName} onChange={(e) => setHouseholdName(e.target.value)} />
+          <input required value={householdName} onChange={(e) => setHouseholdName(e.target.value)} placeholder="bv. Familie Jansen" />
         </label>
         <button className="primary" disabled={busy || !name}>Aanmaken</button>
       </form>

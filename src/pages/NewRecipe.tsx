@@ -31,7 +31,7 @@ export default function NewRecipe() {
                 .catch((e) => setError(e.message))
             }
           >
-            <span className="big">{imp.icon}</span>
+            <imp.icon className="big" size={32} />
             <span>
               <strong>{imp.label}</strong>
               <br />

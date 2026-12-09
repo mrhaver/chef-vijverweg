@@ -44,6 +44,12 @@ export async function listRecipes(): Promise<Recipe[]> {
   return check(await supabase.from('recipes').select(RECIPE_SELECT).order('title'));
 }
 
+/** Alle labels die al in recepten gebruikt worden (voor autocomplete) */
+export async function listTags(): Promise<string[]> {
+  const rows: { tags: string[] }[] = check(await supabase.from('recipes').select('tags'));
+  return [...new Set(rows.flatMap((r) => r.tags))].sort();
+}
+
 export async function getRecipe(id: string): Promise<Recipe> {
   const r: Recipe = check(await supabase.from('recipes').select(RECIPE_SELECT).eq('id', id).single());
   r.recipe_ingredients?.sort((a, b) => a.position - b.position);

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Plus } from 'lucide-react';
 import { addShoppingItem, deleteShoppingItems, listIngredients, listShopping, setChecked } from '../lib/api';
 import { useHouseholdId } from '../lib/auth';
 import { formatAmount, parseQuantity } from '../lib/quantity';
@@ -70,7 +71,7 @@ export default function Shopping() {
         <datalist id="shop-ingredients">
           {ingredients?.map((i) => <option key={i.id} value={i.name} />)}
         </datalist>
-        <button className="primary" disabled={!text.trim()}>Toevoegen</button>
+        <button className="primary" disabled={!text.trim()} aria-label="Toevoegen"><Plus size={20} /></button>
       </form>
       {error && <p className="error">{error}</p>}
       {items?.length === 0 && <p className="muted">De lijst is leeg. Voeg iets toe of zet een recept op de lijst.</p>}

@@ -1,3 +1,5 @@
+import type { LucideIcon } from 'lucide-react';
+
 // Uitbreidbaar importsysteem.
 // Elke importbron (handmatig, website-link, foto, geplakte tekst, ...) levert een RecipeDraft op.
 // Die draft wordt in het receptformulier geopend, zodat je altijd nog kunt controleren voor je opslaat.
@@ -26,7 +28,7 @@ export interface RecipeImporter {
   id: string;
   label: string;
   description: string;
-  icon: string;
+  icon: LucideIcon;
   /** 'none' = direct naar leeg formulier; 'url' / 'text' / 'image' = eerst invoer vragen */
   input: 'none' | 'url' | 'text' | 'image';
   run(input?: string | File): Promise<RecipeDraft>;

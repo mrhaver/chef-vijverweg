@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { BookmarkPlus } from 'lucide-react';
+import Stepper from '../components/Stepper';
 import { getSharedRecipe, importSharedRecipe } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { formatAmount, scaleQuantity } from '../lib/quantity';
@@ -43,11 +45,7 @@ export default function SharedRecipe() {
       <section className="card">
         <div className="row between">
           <h2>Ingrediënten</h2>
-          <div className="stepper">
-            <button onClick={() => setServings(Math.max(1, people - 1))}>−</button>
-            <span>{people} pers.</span>
-            <button onClick={() => setServings(people + 1)}>+</button>
-          </div>
+          <Stepper value={people} onChange={setServings} />
         </div>
         <ul className="ingredients">
           {recipe.ingredients.map((ri, i) => (
@@ -68,7 +66,7 @@ export default function SharedRecipe() {
         </ol>
       </section>
       {session && household ? (
-        <button className="primary full" onClick={save}>Bewaar in mijn recepten</button>
+        <button className="primary full" onClick={save}><BookmarkPlus size={18} /> Bewaar in mijn recepten</button>
       ) : (
         <Link className="button primary full" to="/">Log in om dit recept te bewaren</Link>
       )}
