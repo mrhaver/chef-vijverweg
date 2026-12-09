@@ -83,6 +83,10 @@ export default function Shopping() {
     await setChecked(id, nowChecked);
   }
 
+  // Afdeling schuift mee dicht als al haar items weggaan, en schuift open als ze terugkomen
+  const groupClass = (list: ShoppingItem[]) =>
+    list.every((i) => phase[i.id] === 'leaving') ? 'leaving' : list.every((i) => arrived.has(i.id)) ? 'arrived' : '';
+
   const rowClass = (i: ShoppingItem) =>
     [i.checked ? 'is-checked' : '', phase[i.id] === 'leaving' ? 'leaving' : '', arrived.has(i.id) ? 'arrived' : ''].join(' ');
 
@@ -126,7 +130,8 @@ export default function Shopping() {
       {items?.length === 0 && <p className="muted">De lijst is leeg. Voeg iets toe of zet een recept op de lijst.</p>}
 
       {groups.map(([cat, list]) => (
-        <section key={cat}>
+        <section key={cat} className={`shop-group ${groupClass(list)}`}>
+          <div className="li-inner">
           <h3 className="cat">{cat}</h3>
           <ul className="list">
             {list.map((i) => (
@@ -141,6 +146,7 @@ export default function Shopping() {
               </li>
             ))}
           </ul>
+          </div>
         </section>
       ))}
 

@@ -314,3 +314,15 @@ button.icon:disabled { opacity: 0.25; }
   .list li, .check .name { transition-duration: 0.01s; }
   .list li.arrived, .check input[type='checkbox']:checked { animation: none; }
 }
+
+/* Hele afdeling (kopje + lijst) schuift vloeiend dicht/open */
+.shop-group { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.32s ease, opacity 0.32s ease; }
+.shop-group.leaving { grid-template-rows: 0fr; opacity: 0; }
+.shop-group.leaving .list li.leaving { opacity: 1; grid-template-rows: 1fr; }
+.shop-group.arrived { animation: group-open 0.4s ease both; }
+.shop-group.arrived .list li.arrived { animation: none; }
+@keyframes group-open { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .shop-group { transition-duration: 0.01s; }
+  .shop-group.arrived { animation: none; }
+}
