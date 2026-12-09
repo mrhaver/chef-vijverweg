@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Plus } from 'lucide-react';
 import { addShoppingItem, deleteShoppingItems, listIngredients, listShopping, setChecked } from '../lib/api';
 import { useHouseholdId } from '../lib/auth';
@@ -12,6 +12,11 @@ export default function Shopping() {
   const { data: items, error, reload, setData } = useAsync(listShopping);
   const { data: ingredients } = useAsync(listIngredients);
   const [text, setText] = useState('');
+  // Afvinken in stappen: eerst vinkje + doorstrepen, dan dichtschuiven, dan onderaan verschijnen
+  const [phase, setPhase] = useState<Record<string, 'checking' | 'leaving'>>({});
+  const [arrived, setArrived] = useState<Set<string>>(new Set());
+  const timers = useRef(new Map<string, number[]>());
+  useEffect(() => () => timers.current.forEach((ts) => ts.forEach(clearTimeout)), []);
 
   // Live bijwerken als iemand anders in het huishouden iets afvinkt of toevoegt
   useEffect(() => {
@@ -25,17 +30,61 @@ export default function Shopping() {
   }, [reload]);
 
   const groups = useMemo(() => {
-    const open = (items ?? []).filter((i) => !i.checked);
+    const open = (items ?? []).filter((i) => !i.checked || phase[i.id]);
     const map = new Map<string, ShoppingItem[]>();
     for (const i of open) map.set(i.category, [...(map.get(i.category) ?? []), i]);
     return [...map.entries()].sort(([a], [b]) => CATEGORIES.indexOf(a as never) - CATEGORIES.indexOf(b as never));
-  }, [items]);
-  const done = (items ?? []).filter((i) => i.checked);
+  }, [items, phase]);
+  const done = (items ?? []).filter((i) => i.checked && !phase[i.id]);
+
+  const reduceMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function setPhaseFor(id: string, p: 'checking' | 'leaving' | null) {
+    setPhase((ph) => {
+      const next = { ...ph };
+      if (p) next[id] = p;
+      else delete next[id];
+      return next;
+    });
+  }
+
+  function markArrived(id: string) {
+    setArrived((a) => new Set(a).add(id));
+    setTimeout(() => setArrived((a) => {
+      const n = new Set(a);
+      n.delete(id);
+      return n;
+    }), 600);
+  }
 
   async function toggle(item: ShoppingItem) {
-    setData((items ?? []).map((i) => (i.id === item.id ? { ...i, checked: !i.checked } : i)));
-    await setChecked(item.id, !item.checked);
+    const id = item.id;
+    const nowChecked = phase[id] ? false : !item.checked;
+    timers.current.get(id)?.forEach(clearTimeout);
+    timers.current.delete(id);
+    setData((items ?? []).map((i) => (i.id === id ? { ...i, checked: nowChecked } : i)));
+
+    if (nowChecked) {
+      navigator.vibrate?.(10);
+      setPhaseFor(id, 'checking');
+      const t = reduceMotion ? [0, 150] : [650, 1000];
+      timers.current.set(id, [
+        window.setTimeout(() => setPhaseFor(id, 'leaving'), t[0]),
+        window.setTimeout(() => {
+          setPhaseFor(id, null);
+          markArrived(id);
+          timers.current.delete(id);
+        }, t[1]),
+      ]);
+    } else {
+      setPhaseFor(id, null);
+      if (!phase[id]) markArrived(id);
+    }
+    await setChecked(id, nowChecked);
   }
+
+  const rowClass = (i: ShoppingItem) =>
+    [i.checked ? 'is-checked' : '', phase[i.id] === 'leaving' ? 'leaving' : '', arrived.has(i.id) ? 'arrived' : ''].join(' ');
 
   async function add(e: FormEvent) {
     e.preventDefault();
@@ -81,12 +130,14 @@ export default function Shopping() {
           <h3 className="cat">{cat}</h3>
           <ul className="list">
             {list.map((i) => (
-              <li key={i.id}>
-                <label className="check">
-                  <input type="checkbox" checked={i.checked} onChange={() => toggle(i)} />
-                  <span className="grow">{i.name}</span>
-                  <span className="muted">{formatAmount(i.quantity, i.unit)}</span>
-                </label>
+              <li key={i.id} className={rowClass(i)}>
+                <div className="li-inner">
+                  <label className="check">
+                    <input type="checkbox" checked={i.checked} onChange={() => toggle(i)} />
+                    <span className="grow"><span className="name">{i.name}</span></span>
+                    <span className="muted">{formatAmount(i.quantity, i.unit)}</span>
+                  </label>
+                </div>
               </li>
             ))}
           </ul>
@@ -109,12 +160,14 @@ export default function Shopping() {
           </div>
           <ul className="list done">
             {done.map((i) => (
-              <li key={i.id}>
-                <label className="check">
-                  <input type="checkbox" checked onChange={() => toggle(i)} />
-                  <span className="grow">{i.name}</span>
-                  <span className="muted">{formatAmount(i.quantity, i.unit)}</span>
-                </label>
+              <li key={i.id} className={rowClass(i)}>
+                <div className="li-inner">
+                  <label className="check">
+                    <input type="checkbox" checked onChange={() => toggle(i)} />
+                    <span className="grow"><span className="name">{i.name}</span></span>
+                    <span className="muted">{formatAmount(i.quantity, i.unit)}</span>
+                  </label>
+                </div>
               </li>
             ))}
           </ul>
