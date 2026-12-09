@@ -25,8 +25,15 @@ async function prepareImage(file: File): Promise<HTMLCanvasElement> {
     d[i] = g;
     hist[g | 0]++;
   }
-  // Contrast oprekken tussen het 2e en 98e percentiel
   const total = d.length / 4;
+  // Donkere modus (lichte tekst op donker): omkeren, tekstherkenning werkt beter met donker op licht
+  let sum = 0;
+  for (let v = 0; v < 256; v++) sum += v * hist[v];
+  if (sum / total < 110) {
+    for (let i = 0; i < d.length; i += 4) d[i] = 255 - d[i];
+    hist.reverse();
+  }
+  // Contrast oprekken tussen het 2e en 98e percentiel
   let lo = 0, hi = 255, acc = 0;
   for (let v = 0; v < 256; v++) if ((acc += hist[v]) > total * 0.02) { lo = v; break; }
   acc = 0;

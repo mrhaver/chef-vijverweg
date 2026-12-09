@@ -1,3 +1,4 @@
+import { readFileSync } from 'fs';
 import { describe, expect, it } from 'vitest';
 import { parseIngredientLine, parseRecipeText } from './parseRecipeText';
 
@@ -79,5 +80,39 @@ Voeg al roerend de melk toe tot een glad beslag.`;
   it('plakt afgebroken woorden aan elkaar', () => {
     const r = parseRecipeText('Test\nBereiding\nVerwarm de oven voor en bak de groen-\nten 20 minuten.');
     expect(r.steps[0]).toBe('Verwarm de oven voor en bak de groenten 20 minuten.');
+  });
+});
+
+describe('Instagram-screenshot (echte tekstherkenning)', () => {
+  const r = parseRecipeText(readFileSync(__dirname + '/fixtures/instagram-gnocchi.txt', 'utf8'));
+
+  it('haalt schermteksten en gebruikersnaam uit de titel', () => {
+    expect(r.title).toBe('De krokante gnocchi met een paprika-tomaat roomsaus');
+    expect(r.description).toMatch(/^Jullie waren super enthousiast/);
+    expect(r.servings).toBe(4);
+    expect(r.prep_minutes).toBeNull();
+  });
+
+  it('leest alle ingrediënten ondanks emoji-opsommingstekens', () => {
+    expect(r.ingredients.map((i) => [i.quantity, i.unit, i.name])).toEqual([
+      [800, 'g', 'Verse gnocchi'],
+      [2, null, "Zoete puntpaprika's"],
+      [500, 'g', 'Cherry tomaten'],
+      [2, null, 'Rode uien'],
+      [3, 'teen', 'Knoflook'],
+      [null, 'handvol', 'Verse basilicum'],
+      [250, 'ml', 'Kookzuivel'],
+      [600, 'g', 'Kipfiletreepjes'],
+      [5, null, 'Zongedroogde tomaten'],
+      [null, null, 'Parmezaanse kaas'],
+      [6, 'el', 'Olijfolie'],
+      [null, null, 'Peper en zout'],
+    ]);
+  });
+
+  it('houdt genummerde stappen bij elkaar', () => {
+    expect(r.steps).toHaveLength(4);
+    expect(r.steps[0]).toMatch(/^Verwarm de oven voor op 200 graden\. Snijd .* Zet dit 15-20 minuten op 200 graden in de oven\.$/);
+    expect(r.steps[3]).toMatch(/Eet smakelijk!$/);
   });
 });
