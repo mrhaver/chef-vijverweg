@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { addShoppingItem, deleteShoppingItems, listIngredients, listShopping, setChecked } from '../lib/api';
 import { useHouseholdId } from '../lib/auth';
 import { formatAmount, parseQuantity } from '../lib/quantity';
@@ -121,7 +121,22 @@ export default function Shopping() {
 
   return (
     <main className="page">
-      <h1>Boodschappen</h1>
+      <header className="row between">
+        <h1>Boodschappen</h1>
+        {(items?.length ?? 0) > 0 && (
+          <button
+            className="link danger-link"
+            aria-label="Boodschappenlijst leegmaken"
+            onClick={async () => {
+              if (!confirm(`De hele boodschappenlijst leegmaken (${items!.length} ${items!.length === 1 ? 'item' : 'items'})? Dit geldt voor iedereen in je huishouden.`)) return;
+              await deleteShoppingItems(items!.map((i) => i.id));
+              reload();
+            }}
+          >
+            <Trash2 size={20} /> <span className="label-wide">Leegmaken</span>
+          </button>
+        )}
+      </header>
       <form className="row" onSubmit={add}>
         <input className="grow" list="shop-ingredients" placeholder="bv. 2 kg aardappels" value={text} onChange={(e) => setText(e.target.value)} />
         <datalist id="shop-ingredients">

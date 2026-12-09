@@ -1,3 +1,4 @@
+import { shareText } from '../lib/share';
 import { useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CalendarPlus, ChevronLeft, Link2Off, Pencil, Share2, ShoppingCart, Trash2 } from 'lucide-react';
@@ -38,9 +39,10 @@ export default function RecipeDetail() {
     const token = recipe!.share_token ?? (await enableSharing(recipe!.id));
     setData({ ...recipe!, share_token: token });
     const url = shareUrl(token);
-    if (navigator.share) await navigator.share({ title: recipe!.title, url }).catch(() => {});
+    const text = shareText(recipe!);
+    if (navigator.share) await navigator.share({ title: recipe!.title, text, url }).catch(() => {});
     else {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(`${text}\n${url}`);
       flash('Link gekopieerd');
     }
   }
@@ -104,15 +106,15 @@ export default function RecipeDetail() {
 
       <section style={{ '--i': 2 } as CSSProperties} className="stagger card stack">
         <h2>Inplannen</h2>
-        <div className="row">
-          <input type="date" value={planDay} onChange={(e) => setPlanDay(e.target.value)} />
+        <div className="row plan-row">
+          <input type="date" className="grow" value={planDay} onChange={(e) => setPlanDay(e.target.value)} aria-label="Datum" />
           <button
             onClick={async () => {
               await addMeal(householdId, planDay, recipe.id, people);
               flash('Toegevoegd aan weekmenu');
             }}
           >
-            <CalendarPlus size={18} /> Op weekmenu
+            <CalendarPlus size={18} /> Plan in
           </button>
         </div>
       </section>
