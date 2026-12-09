@@ -29,6 +29,8 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
   const { data: allTags } = useAsync(listTags);
   const [lines, setLines] = useState<Line[]>(initial.ingredients.length ? initial.ingredients.map(toLine) : [emptyLine()]);
   const [busy, setBusy] = useState(false);
+  // Los tekstveld zodat je het getal helemaal kunt wissen tijdens het typen
+  const [servingsText, setServingsText] = useState(String(initial.servings ?? 4));
   const [error, setError] = useState<string | null>(null);
 
   const set = <K extends keyof RecipeDraft>(k: K, v: RecipeDraft[K]) => setDraft((d) => ({ ...d, [k]: v }));
@@ -103,7 +105,18 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
           <div className="row">
             <label className="grow">
               Personen
-              <input type="number" min={1} inputMode="numeric" value={draft.servings ?? 4} onChange={(e) => set('servings', Number(e.target.value) || 1)} />
+              <input
+                type="number"
+                min={1}
+                inputMode="numeric"
+                value={servingsText}
+                onChange={(e) => {
+                  setServingsText(e.target.value);
+                  const n = Math.round(Number(e.target.value));
+                  if (n >= 1) set('servings', n);
+                }}
+                onBlur={() => setServingsText(String(draft.servings ?? 4))}
+              />
             </label>
             <label className="grow">
               Bereidingstijd (min)
