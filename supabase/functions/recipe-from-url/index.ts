@@ -236,6 +236,56 @@ async function instagramCaption(url: URL): Promise<{ text: string } | null> {
 }
 
 // ---------------------------------------------------------------
+// Koppelen aan bestaande ingrediënten: de AI geeft een naam uit de lijst,
+// wij controleren of dat echt klopt (zodat "pasta" nooit "Rijst" wordt).
+// ---------------------------------------------------------------
+type KnownIngredient = { id: string; name: string; category: string; default_unit: string | null };
+
+function ingredientKey(name: string): string {
+  let s = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’]/g, '');
+  s = s.replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  s = s.replace(/teentjes?$/, '').trim();
+  if (s.length > 3) s = s.replace(/(en|s)$/, '');
+  return s.replace(/([a-z])\1/g, '$1');
+}
+
+/** Lijkt de naam uit het recept op het bestaande ingrediënt? (meervoud, verkleinwoord, "kipfilet" ↔ "kip") */
+function plausibleMatch(recipeName: string, existing: string): boolean {
+  const a = ingredientKey(recipeName), b = ingredientKey(existing);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  // Extra woorden die er een ander product van maken: "rode ui" is geen "ui", "peper en zout" is geen "zout"
+  const extra = (x: string, y: string) => x.split(' ').filter((w) => !y.split(' ').includes(w));
+  const different = /^(rode|rod|wite|wit|gele|gel|groene|groen|zwarte|zwart|zoete|zoet|lente|bleke|blek|en|of|met)$/;
+  if ([...extra(a, b), ...extra(b, a)].some((w) => different.test(w))) return false;
+  if (a.includes(b) || b.includes(a)) return true;
+  return a.split(' ').some((w) => w.length >= 4 && b.split(' ').some((v) => v.length >= 4 && (w.includes(v) || v.includes(w))));
+}
+
+const capitalize = (s: string) => (/^ij/i.test(s) ? 'IJ' + s.slice(2) : s ? s.charAt(0).toLocaleUpperCase('nl') + s.slice(1) : s);
+
+/** Zet existing_ingredient (naam) om naar een gecontroleerd id en neemt naam/afdeling over. */
+export function linkExisting(
+  items: { existing_ingredient: string | null; name: string; category: string; existing_ingredient_id?: string | null }[],
+  known: KnownIngredient[],
+) {
+  const byName = new Map(known.map((k) => [k.name.trim().toLowerCase(), k]));
+  const byKey = new Map(known.map((k) => [ingredientKey(k.name), k]));
+  for (const ing of items) {
+    ing.name = capitalize(ing.name.trim());
+    const claimed = ing.existing_ingredient?.trim().toLowerCase();
+    const k = (claimed && byName.get(claimed)) || byName.get(ing.name.toLowerCase()) || byKey.get(ingredientKey(ing.name));
+    if (k && plausibleMatch(ing.name, k.name)) {
+      ing.existing_ingredient_id = k.id;
+      ing.name = k.name;
+      ing.category = k.category;
+    } else {
+      ing.existing_ingredient_id = null;
+    }
+  }
+}
+
+// ---------------------------------------------------------------
 // AI
 // ---------------------------------------------------------------
 const nullable = (type: string) => ({ anyOf: [{ type }, { type: 'null' }] });
@@ -255,9 +305,9 @@ const SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['existing_ingredient_id', 'name', 'quantity', 'unit', 'note', 'category'],
+        required: ['existing_ingredient', 'name', 'quantity', 'unit', 'note', 'category'],
         properties: {
-          existing_ingredient_id: nullable('string'),
+          existing_ingredient: nullable('string'),
           name: { type: 'string' },
           quantity: nullable('number'),
           unit: { type: 'string', enum: UNITS },
@@ -281,12 +331,12 @@ Regels:
 - servings: aantal personen/porties als dat vermeld staat, anders null. prep_minutes: totale bereidingstijd in minuten als die vermeld staat, anders null.
 - tags: 0-4 korte labels in kleine letters. Hergebruik waar mogelijk de bestaande labels.
 - ingredients: één regel per ingrediënt.
-  - name: de enkelvoudige basisnaam zonder hoeveelheid of bereiding ("ui", niet "2 grote uien, gesnipperd").
+  - name: de enkelvoudige basisnaam, beginnend met een hoofdletter zonder hoeveelheid of bereiding ("Ui", niet "2 grote uien, gesnipperd").
   - quantity: getal (½ = 0.5) of null als er geen hoeveelheid staat.
   - unit: kies uit de toegestane eenheden. "eetlepel" = el, "theelepel" = tl, "teentje" = teen, stuks = stuk. Lege string als er geen eenheid is.
   - note: bereiding of toelichting of null.
   - category: de supermarktafdeling.
-  - existing_ingredient_id: als het ingrediënt al in de lijst met bestaande ingrediënten staat (ook bij synoniem, meervoud of andere schrijfwijze), geef dan exact dat id en gebruik die naam en afdeling. Anders null. Koppel alleen als het echt hetzelfde product is.
+  - existing_ingredient: staat precies hetzelfde product in de lijst met bestaande ingrediënten (ook bij meervoud, verkleinwoord of andere schrijfwijze, bv. "uien" → "Ui", "knoflookteentjes" → "Knoflook"), geef dan exact die naam uit de lijst. Anders null. Koppel nooit aan een ander product, ook niet uit dezelfde afdeling: pasta is geen rijst, rode ui is geen ui, kookroom is geen slagroom. Twijfel je, geef dan null.
 - steps: de bereidingsstappen als losse, volledige zinnen, zonder nummering.
 - Staat er geen recept in de tekst (geen ingrediënten of bereiding): is_recipe = false en laat de rest leeg.`;
 
@@ -360,8 +410,8 @@ Deno.serve(async (req) => {
       userDb.from('recipes').select('tags'),
     ]);
     const tags = [...new Set((recipes ?? []).flatMap((r: { tags: string[] }) => r.tags ?? []))];
-    const list = (ingredients ?? [])
-      .map((i: { id: string; name: string; category: string; default_unit: string | null }) => `${i.id} | ${i.name} | ${i.category} | ${i.default_unit ?? ''}`)
+    const list = ((ingredients ?? []) as KnownIngredient[])
+      .map((i) => `- ${i.name} (${i.category}${i.default_unit ? `, ${i.default_unit}` : ''})`)
       .join('\n');
     // Met JSON-LD is de structuur er al: dan volstaat een korter stuk paginatekst
     const source = jsonLd
@@ -376,7 +426,7 @@ Deno.serve(async (req) => {
       output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
       messages: [{
         role: 'user',
-        content: `Bestaande ingrediënten (id | naam | afdeling | eenheid):\n${list || '(nog geen)'}\n\n` +
+        content: `Bestaande ingrediënten:\n${list || '(nog geen)'}\n\n` +
           `Bestaande labels: ${tags.join(', ') || '(nog geen)'}\n\n` +
           `Link: ${finalUrl}\n\n<pagina>\n${source}\n</pagina>`,
       }],
@@ -390,11 +440,7 @@ Deno.serve(async (req) => {
     if (!recipe.is_recipe || !recipe.ingredients?.length) {
       throw new UserError('Op deze pagina is geen recept gevonden. Klopt de link?', 'no_recipe', 422);
     }
-    const known = new Map((ingredients ?? []).map((i: { id: string; name: string }) => [i.id, i.name]));
-    for (const ing of recipe.ingredients) {
-      if (ing.existing_ingredient_id && known.has(ing.existing_ingredient_id)) ing.name = known.get(ing.existing_ingredient_id);
-      else ing.existing_ingredient_id = null;
-    }
+    linkExisting(recipe.ingredients ?? [], (ingredients ?? []) as KnownIngredient[]);
 
     await admin.from('ai_usage').update({
       model: MODEL,

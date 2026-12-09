@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { capitalize } from './text';
 import { UNITS, type Ingredient, type MealPlanEntry, type Recipe, type RecipeIngredient, type ShoppingItem } from './types';
 import { normalizeUnit } from '../import/parseRecipeText';
 import type { RecipeDraft } from '../import';
@@ -16,7 +17,7 @@ export async function listIngredients(): Promise<Ingredient[]> {
 }
 
 export async function upsertIngredient(householdId: string, ing: Partial<Ingredient> & { name: string }): Promise<Ingredient> {
-  const row = { household_id: householdId, name: ing.name.trim(), category: ing.category ?? 'Overig', default_unit: ing.default_unit ?? null };
+  const row = { household_id: householdId, name: capitalize(ing.name), category: ing.category ?? 'Overig', default_unit: ing.default_unit ?? null };
   if (ing.id) return check(await supabase.from('ingredients').update(row).eq('id', ing.id).select().single());
   return check(await supabase.from('ingredients').insert(row).select().single());
 }
@@ -178,7 +179,7 @@ export async function addShoppingItem(householdId: string, item: Omit<ShoppingIt
     return;
   }
   const created: ShoppingItem = check(
-    await supabase.from('shopping_items').insert({ ...item, household_id: householdId }).select().single(),
+    await supabase.from('shopping_items').insert({ ...item, name: capitalize(item.name), household_id: householdId }).select().single(),
   );
   existing.push(created);
 }

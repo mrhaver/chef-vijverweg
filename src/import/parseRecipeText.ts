@@ -1,3 +1,4 @@
+import { capitalize } from '../lib/text';
 import type { DraftIngredient, RecipeDraft } from './types';
 import { parseQuantity } from '../lib/quantity';
 
@@ -135,7 +136,7 @@ export function parseIngredientLine(raw: string): DraftIngredient | null {
 
   const name = line.replace(/[.;:]+$/, '').trim();
   if (!name || !/[a-zA-Zà-ÿ]{2}/.test(name)) return null;
-  return { name: name.charAt(0).toUpperCase() + name.slice(1), quantity, unit, note: note || null };
+  return { name: capitalize(name), quantity, unit, note: note || null };
 }
 
 function looksLikeIngredient(l: string, bullet: boolean): boolean {

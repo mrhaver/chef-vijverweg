@@ -1,4 +1,5 @@
 import type { DraftIngredient } from './types';
+import { capitalize } from '../lib/text';
 
 interface Known { name: string; category: string; default_unit?: string | null }
 
@@ -20,7 +21,7 @@ export function matchExisting(lines: DraftIngredient[], known: Known[]): DraftIn
   }
   return lines.map((l) => {
     const k = byKey.get(l.name.trim().toLowerCase()) ?? byKey.get(ingredientKey(l.name));
-    if (!k) return l;
+    if (!k) return { ...l, name: capitalize(l.name) };
     return { ...l, name: k.name, category: k.category, unit: l.unit || k.default_unit || '', existing: true };
   });
 }

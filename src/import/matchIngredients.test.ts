@@ -22,3 +22,12 @@ describe('matchExisting', () => {
     expect(out[2].existing).toBeUndefined();
   });
 });
+
+describe('hoofdletters', () => {
+  it('nieuwe ingrediënten beginnen met een hoofdletter', async () => {
+    const { capitalize } = await import('../lib/text');
+    expect(capitalize(' kipfilet')).toBe('Kipfilet');
+    expect(capitalize('ijsbergsla')).toBe('IJsbergsla');
+    expect(matchExisting([{ name: 'pijnboompitten', quantity: 60, unit: 'g' }], [])[0].name).toBe('Pijnboompitten');
+  });
+});
