@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ChevronDown, ChevronUp, Plus, X } from 'lucide-react';
 
 interface Props {
@@ -16,6 +16,21 @@ export default function StepsEditor({ value, onChange }: Props) {
 
   const refs = useRef(new Map<number, HTMLTextAreaElement>());
   const [focusKey, setFocusKey] = useState<number | null>(null);
+  const [moved, setMoved] = useState<number | null>(null);
+
+  // FLIP-animatie: posities vóór het verplaatsen onthouden en na het renderen soepel laten bewegen
+  const rows = useRef(new Map<number, HTMLDivElement>());
+  const before = useRef<Map<number, number> | null>(null);
+  useLayoutEffect(() => {
+    if (!before.current) return;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    rows.current.forEach((el, k) => {
+      const old = before.current!.get(k);
+      const dy = old == null ? 0 : old - el.getBoundingClientRect().top;
+      if (dy && !reduce) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.22,1,.36,1)' });
+    });
+    before.current = null;
+  });
 
   useEffect(() => {
     if (focusKey == null) return;
@@ -48,8 +63,11 @@ export default function StepsEditor({ value, onChange }: Props) {
     if (j < 0 || j >= value.length) return;
     const s = [...value];
     [s[i], s[j]] = [s[j], s[i]];
+    before.current = new Map([...rows.current].map(([key, el]) => [key, el.getBoundingClientRect().top]));
     const k = keys.current;
     [k[i], k[j]] = [k[j], k[i]];
+    setMoved(k[j]);
+    setTimeout(() => setMoved((m) => (m === k[j] ? null : m)), 700);
     onChange(s);
   }
 
@@ -70,7 +88,14 @@ export default function StepsEditor({ value, onChange }: Props) {
       {value.map((s, i) => {
         const k = keys.current[i];
         return (
-          <div key={k} className="step-row">
+          <div
+            key={k}
+            className={`step-row ${moved === k ? 'moved' : ''}`}
+            ref={(el) => {
+              if (el) rows.current.set(k, el);
+              else rows.current.delete(k);
+            }}
+          >
             <div className="step-side">
               <span className="step-nr">{i + 1}</span>
               <button type="button" className="icon sm" aria-label="Stap omhoog" disabled={i === 0} onClick={() => move(i, -1)}>

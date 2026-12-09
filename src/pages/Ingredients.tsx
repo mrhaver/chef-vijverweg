@@ -57,7 +57,7 @@ export default function Ingredients() {
       {msg && <p className="error">{msg}</p>}
 
       {editing && (
-        <form className="card stack" onSubmit={save}>
+        <form className="card stack expand-in" key={editing.id ?? 'nieuw'} onSubmit={save}>
           <h2>{editing.id ? 'Ingrediënt bewerken' : 'Nieuw ingrediënt'}</h2>
           <label>
             Naam

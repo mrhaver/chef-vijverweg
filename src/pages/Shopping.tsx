@@ -107,11 +107,14 @@ export default function Shopping() {
     }
     if (quantity === 0) quantity = null;
     const ing = ingredients?.find((i) => i.name.toLowerCase() === name.toLowerCase());
+    const added = [...(items ?? [])];
+    const before = added.length;
     await addShoppingItem(
       householdId,
       { ingredient_id: ing?.id ?? null, name: ing?.name ?? name, category: ing?.category ?? 'Overig', quantity, unit },
-      [...(items ?? [])],
+      added,
     );
+    added.slice(before).forEach((i) => markArrived(i.id));
     setText('');
     reload();
   }

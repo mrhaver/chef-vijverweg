@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ShoppingCart, X } from 'lucide-react';
 import { addMeal, addRecipeToShopping, getRecipe, listMealPlan, listRecipes, removeMeal } from '../lib/api';
@@ -17,6 +17,7 @@ export default function WeekMenu() {
   const { data: recipes } = useAsync(listRecipes);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [dir, setDir] = useState<'next' | 'prev' | null>(null);
   const today = toISODate(new Date());
 
   useEffect(() => {
@@ -45,19 +46,20 @@ export default function WeekMenu() {
     <main className="page">
       <h1>Weekmenu</h1>
       <div className="row between">
-        <button onClick={() => setWeekStart(addDays(weekStart, -7))}><ChevronLeft size={18} /> Vorige</button>
+        <button onClick={() => { setDir('prev'); setWeekStart(addDays(weekStart, -7)); }}><ChevronLeft size={18} /> Vorige</button>
         <strong>Week {weekNumber(weekStart)}</strong>
-        <button onClick={() => setWeekStart(addDays(weekStart, 7))}>Volgende <ChevronRight size={18} /></button>
+        <button onClick={() => { setDir('next'); setWeekStart(addDays(weekStart, 7)); }}>Volgende <ChevronRight size={18} /></button>
       </div>
 
-      {days.map((d) => {
+      <div key={from} className={dir ? `week-${dir}` : ''}>
+      {days.map((d, idx) => {
         const iso = toISODate(d);
         const dayMeals = (meals ?? []).filter((m) => m.day === iso);
         return (
-          <section key={iso} className={`card day ${iso === today ? 'today' : ''}`}>
+          <section key={iso} style={{ '--i': idx } as CSSProperties} className={`card day ${dir ? '' : 'stagger'} ${iso === today ? 'today' : ''}`}>
             <h3>{dayLabel(d)}</h3>
             {dayMeals.map((m) => (
-              <div key={m.id} className="row between">
+              <div key={m.id} className="row between meal">
                 <Link to={`/recepten/${m.recipe_id}`}>
                   {m.recipe?.title} <span className="muted small">({m.servings} pers.)</span>
                 </Link>
@@ -92,11 +94,12 @@ export default function WeekMenu() {
           </section>
         );
       })}
+      </div>
 
       <button className="primary full" disabled={busy || !meals?.length} onClick={weekToShopping}>
         <ShoppingCart size={18} /> {busy ? 'Bezig…' : 'Hele week op boodschappenlijst'}
       </button>
-      {toast && <div className="toast">{toast}</div>}
+      {toast && <div className="toast" key={toast}>{toast}</div>}
     </main>
   );
 }

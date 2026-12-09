@@ -326,3 +326,90 @@ button.icon:disabled { opacity: 0.25; }
   .shop-group { transition-duration: 0.01s; }
   .shop-group.arrived { animation: none; }
 }
+
+/* ================================================================
+   Animaties: kort en zacht, uit bij 'minder beweging'
+   ================================================================ */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Paginaovergangen */
+.content.page-fade { animation: page-fade 0.28s var(--ease-out) backwards; }
+.content.page-forward { animation: page-forward 0.32s var(--ease-out) backwards; }
+.content.page-back { animation: page-back 0.32s var(--ease-out) backwards; }
+@keyframes page-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes page-forward { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes page-back { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+
+/* Gespreid binnenkomen van lijsten en kaarten */
+.stagger { animation: rise 0.42s var(--ease-out) backwards; animation-delay: calc(min(var(--i, 0), 8) * 40ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* Knoppen en tikbare kaarten voelen 'indrukbaar' */
+button, .button, .recipe-card, .chip {
+  transition: transform 0.15s var(--ease-out), background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
+}
+button:active:not(:disabled), .button:active, .chip:active { transform: scale(0.96); }
+.recipe-card:active { transform: scale(0.98); }
+button.icon:active:not(:disabled) { transform: scale(0.85); }
+input, textarea, select, .tag-input { transition: border-color 0.2s, box-shadow 0.2s, outline-color 0.2s; }
+
+/* Tabbalk: icoon veert op, stipje groeit */
+.tabbar a { transition: color 0.2s; }
+.tabbar a svg { transition: transform 0.3s var(--ease-spring), stroke-width 0.2s; }
+.tabbar a.active svg { transform: translateY(-1px) scale(1.08); }
+.tabbar a:active svg { transform: scale(0.88); }
+@media (max-width: 599px) {
+  .tabbar a.active::after { animation: dot-in 0.3s var(--ease-spring) both; }
+}
+@keyframes dot-in { from { transform: scale(0); } to { transform: scale(1); } }
+
+/* Toast: schuift omhoog, blijft even, verdwijnt */
+.toast { animation: toast 2.5s var(--ease-out) both; }
+@keyframes toast {
+  0% { opacity: 0; transform: translate(-50%, 16px) scale(0.96); }
+  10%, 85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, 8px); }
+}
+
+/* Hoeveelheden lichten op bij ander aantal personen */
+.amount.bump { animation: bump 0.4s var(--ease-out); }
+@keyframes bump { 0% { color: var(--green); transform: scale(1.12); } 100% { transform: none; } }
+
+/* Skeletons tijdens laden */
+.skeleton { pointer-events: none; }
+.skeleton .thumb, .sk-line {
+  background: linear-gradient(90deg, #efeae2 25%, #f7f3ed 50%, #efeae2 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+.sk-line { display: block; height: 14px; width: 70%; border-radius: 6px; margin: 4px 0; }
+.sk-line.short { width: 40%; height: 11px; }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Uitklappende formulieren en nieuwe regels */
+.expand-in { animation: expand-in 0.3s var(--ease-out) both; transform-origin: top; }
+@keyframes expand-in { from { opacity: 0; transform: translateY(-6px) scaleY(0.97); } to { opacity: 1; transform: none; } }
+.ing-line, .step-row, .meal { animation: rise 0.3s var(--ease-out) both; }
+.pill { animation: pill-in 0.25s var(--ease-spring) both; }
+@keyframes pill-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+.step-row.moved textarea { animation: moved 0.7s ease; }
+@keyframes moved { 0% { background: var(--green-soft); } 100% { background: #fff; } }
+
+/* Weekmenu: week wisselen schuift in de goede richting */
+.week-next { animation: page-forward 0.3s var(--ease-out) backwards; }
+.week-prev { animation: page-back 0.3s var(--ease-out) backwards; }
+
+/* Chips en dag-highlight */
+.chip.active { animation: pill-in 0.25s var(--ease-spring); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,4 +1,5 @@
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { BookOpen, CalendarDays, Carrot, Menu, ShoppingCart } from 'lucide-react';
 import { useAuth } from './lib/auth';
 import { isConfigured } from './lib/supabase';
@@ -48,10 +49,28 @@ export default function App() {
   );
 }
 
+/** Dieper de app in = van rechts inschuiven, terug = van links, tab wisselen = vervagen */
+function useTransitionClass(path: string): string {
+  const prev = useRef(path);
+  const cls = useRef('page-fade');
+  if (prev.current !== path) {
+    const depth = (p: string) => p.split('/').filter(Boolean).length;
+    const sameSection = prev.current.split('/')[1] === path.split('/')[1];
+    cls.current = !sameSection ? 'page-fade' : depth(path) > depth(prev.current) ? 'page-forward' : 'page-back';
+    prev.current = path;
+  }
+  return cls.current;
+}
+
 function Shell() {
+  const { pathname } = useLocation();
+  const transition = useTransitionClass(pathname);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
   return (
     <div className="shell">
-      <div className="content">
+      <div className={`content ${transition}`} key={pathname}>
         <Routes>
           <Route path="/" element={<Navigate to="/recepten" replace />} />
           <Route path="/recepten" element={<Recipes />} />

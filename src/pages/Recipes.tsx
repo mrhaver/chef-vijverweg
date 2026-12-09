@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { ChefHat, Plus, Search } from 'lucide-react';
 import { listRecipes } from '../lib/api';
@@ -53,7 +53,16 @@ export default function Recipes() {
           ))}
         </div>
       )}
-      {loading && <p className="muted">Laden…</p>}
+      {loading && (
+        <ul className="recipe-list" aria-label="Laden">
+          {[0, 1, 2].map((k) => (
+            <li key={k} className="recipe-card skeleton">
+              <div className="thumb" />
+              <div><span className="sk-line" /><span className="sk-line short" /></div>
+            </li>
+          ))}
+        </ul>
+      )}
       {error && <p className="error">{error}</p>}
       {!loading && recipes?.length === 0 && (
         <div className="empty">
@@ -62,8 +71,8 @@ export default function Recipes() {
         </div>
       )}
       <ul className="recipe-list">
-        {filtered.map((r) => (
-          <li key={r.id}>
+        {filtered.map((r, idx) => (
+          <li key={r.id} className="stagger" style={{ '--i': idx } as CSSProperties}>
             <Link to={`/recepten/${r.id}`} className="recipe-card">
               {r.image_url ? <img src={r.image_url} alt="" loading="lazy" /> : <div className="thumb"><ChefHat size={28} /></div>}
               <div>

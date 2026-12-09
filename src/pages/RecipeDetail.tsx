@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CalendarPlus, ChevronLeft, Link2Off, Pencil, Share2, ShoppingCart, Trash2 } from 'lucide-react';
 import Stepper from '../components/Stepper';
@@ -66,7 +66,7 @@ export default function RecipeDetail() {
         {recipe.source ? ` · Bron: ${recipe.source}` : ''}
       </p>
 
-      <section className="card">
+      <section style={{ '--i': 0 } as CSSProperties} className="stagger card">
         <div className="row between">
           <h2>Ingrediënten</h2>
           <Stepper value={people} onChange={setServings} />
@@ -74,7 +74,7 @@ export default function RecipeDetail() {
         <ul className="ingredients">
           {recipe.recipe_ingredients?.map((ri) => (
             <li key={ri.id}>
-              <span className="amount">{formatAmount(scaleQuantity(ri.quantity, recipe.servings, people), ri.unit)}</span>
+              <span className={servings != null ? 'amount bump' : 'amount'} key={people}>{formatAmount(scaleQuantity(ri.quantity, recipe.servings, people), ri.unit)}</span>
               <span>
                 {ri.ingredient?.name}
                 {ri.note && <span className="muted">, {ri.note}</span>}
@@ -93,7 +93,7 @@ export default function RecipeDetail() {
         </button>
       </section>
 
-      <section className="card">
+      <section style={{ '--i': 1 } as CSSProperties} className="stagger card">
         <h2>Bereiding</h2>
         <ol className="steps">
           {recipe.steps.map((s, i) => (
@@ -102,7 +102,7 @@ export default function RecipeDetail() {
         </ol>
       </section>
 
-      <section className="card stack">
+      <section style={{ '--i': 2 } as CSSProperties} className="stagger card stack">
         <h2>Inplannen</h2>
         <div className="row">
           <input type="date" value={planDay} onChange={(e) => setPlanDay(e.target.value)} />
@@ -117,7 +117,7 @@ export default function RecipeDetail() {
         </div>
       </section>
 
-      <section className="card stack">
+      <section style={{ '--i': 3 } as CSSProperties} className="stagger card stack">
         <h2>Delen</h2>
         <button onClick={share}><Share2 size={18} /> Deel recept via link</button>
         {recipe.share_token && (
@@ -139,7 +139,7 @@ export default function RecipeDetail() {
       >
         <Trash2 size={18} /> Recept verwijderen
       </button>
-      {toast && <div className="toast">{toast}</div>}
+      {toast && <div className="toast" key={toast}>{toast}</div>}
     </main>
   );
 }
