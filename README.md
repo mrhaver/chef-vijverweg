@@ -21,7 +21,7 @@ Werkt als "app" op je beginscherm (PWA) en wordt gratis gehost op GitHub Pages, 
 
 1. Maak een gratis account en een nieuw project aan op [supabase.com](https://supabase.com).
 2. Ga naar **SQL Editor**, plak de inhoud van [`supabase/schema.sql`](supabase/schema.sql) en klik **Run**.
-3. Ga naar **Project Settings → API** en noteer de **Project URL** en de **anon public** key.
+3. Ga naar **Project Settings → API** en noteer de **Project URL** en de **publishable key**.
 4. Optioneel: zet onder **Authentication → Sign In / Providers → Email** de optie *Confirm email* uit,
    dan hoef je na het aanmelden niet eerst je e-mail te bevestigen.
    Laat je hem aan, zet dan onder **Authentication → URL Configuration** de *Site URL* op je app-adres
@@ -29,15 +29,13 @@ Werkt als "app" op je beginscherm (PWA) en wordt gratis gehost op GitHub Pages, 
 
 ### 2. GitHub Pages (hosting)
 
-1. Repo → **Settings → Secrets and variables → Actions** → voeg twee *repository secrets* toe:
-   - `VITE_SUPABASE_URL` = de Project URL
-   - `VITE_SUPABASE_ANON_KEY` = de anon public key
+1. Zet de Project URL en de **publishable key** in `.env.production` (de *secret key* nooit!).
 2. Repo → **Settings → Pages** → bij *Source* kies **GitHub Actions**.
 3. Ga naar **Actions** → *Publiceren naar GitHub Pages* → **Run workflow** (daarna gebeurt dit vanzelf bij elke wijziging).
 4. De app staat op `https://<jouw-gebruikersnaam>.github.io/chef-vijverweg/`.
 
 > Gratis GitHub Pages vereist een openbare repo. Dat is veilig: je recepten staan niet in de code
-> maar in Supabase, beschermd per huishouden. De *anon key* is bedoeld om openbaar te zijn.
+> maar in Supabase, beschermd per huishouden. De *publishable key* is bedoeld om openbaar te zijn.
 
 ### 3. Op je telefoon
 
