@@ -14,6 +14,8 @@ Antwoord de gebruiker in het **Nederlands**.
 - **Release notes:** na elke productie-uitrol zet de workflow een tag `vJJJJ.MM.DD.N` en schrijft de commit-titels
   sinds de vorige tag naar de wiki-pagina *Release-notes*. Schrijf commit-titels daarom als korte, begrijpelijke
   Nederlandse zin over wat er voor de gebruiker verandert (bv. "Chefke: recept van foto of link").
+- **Wiki:** vaste pagina's (zoals Home) staan in `wiki/` in de repo; de workflow zet ze bij elke productie-uitrol
+  in de wiki. Nieuwe functie? Werk dan ook `wiki/Home.md` bij.
 - De eerste gebruiker in beta wordt automatisch beheerder; huishoudens van beheerders krijgen daar Chef-kok.
 
 ## Stack

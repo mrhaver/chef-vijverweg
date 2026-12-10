@@ -379,11 +379,11 @@ jobs:
           VERSION: ${{ steps.notes.outputs.version }}
         run: |
           set -euo pipefail
-          if ! git clone -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki 2> /dev/null; then
+          if ! git clone -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki-repo 2> /dev/null; then
             echo "::warning::Wiki niet bereikbaar. Zet hem aan (Settings → Features → Wikis) en maak één eerste pagina; release notes staan wel bij de tag $VERSION."
             exit 0
           fi
-          cd wiki
+          cd wiki-repo
           page="Release-notes.md"
           {
             echo "# Release notes"
@@ -394,9 +394,11 @@ jobs:
             [ -f "$page" ] && sed '1,/^## /{/^## /!d}' "$page"
           } > new.md
           mv new.md "$page"
+          # Vaste pagina's (bv. Home) staan in de repo in wiki/ en worden hier overgenomen
+          cp ../wiki/*.md . 2> /dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$page"
+          git add -A
           git commit -q -m "Release notes $VERSION"
           git push -q
           echo "Bijgewerkt: https://github.com/${GITHUB_REPOSITORY}/wiki/Release-notes"
