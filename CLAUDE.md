@@ -1,0 +1,34 @@
+# Recepkes (repo chef-vijverweg)
+
+Mobiele PWA voor recepten, weekmenu en boodschappen per huishouden, met AI-hulp "Chefke".
+Antwoord de gebruiker in het **Nederlands**. Projectnamen blijven `chef-vijverweg`.
+
+## Uitrollen
+- Push naar `main` = uitrollen: eerst **beta** (https://beta-app.recepkes.nl, Supabase-project `recepkes-beta`),
+  daarna **productie** (https://app.recepkes.nl, Supabase `pmgumfcxelormzlackpa`). Zie `.github/workflows/deploy.yml`.
+- **Afspraak met de eigenaar:** wijzigingen mogen zonder extra goedkeuring naar `main` (dus beta én productie),
+  **tenzij** de eigenaar zegt dat het alleen naar beta moet. Dan niet naar `main` pushen, maar overleggen.
+- Push met `git -c push.negotiate=true push origin main`, auteur `mrhaver <mrhaver@users.noreply.github.com>`.
+- Volg de run met `gh run watch` / `gh run view --log` en meld het resultaat.
+- De eerste gebruiker in beta wordt automatisch beheerder; huishoudens van beheerders krijgen daar Chef-kok.
+
+## Stack
+- Vite + React + TypeScript, HashRouter, vite-plugin-pwa, lucide-react. `VITE_BASE=./` (relatieve paden).
+- Supabase: Postgres met RLS, RPC's (`admin_*`, `reserve_ai`, `ai_quota`, `report_chat`), Edge Functions (Deno)
+  `chef-chat`, `recipe-from-photo`, `recipe-from-url` met `npm:@anthropic-ai/sdk`.
+- Abonnementen: `afwasser` (geen chat), `hulpkok`, `chef` (Chef-kok, onbeperkt).
+
+## Regels
+- **Vertalingen:** Nederlandse tekst is de sleutel (`t('...')`, `plural(...)`). Elke sleutel moet in
+  `src/i18n/brabants.ts` staan (Brabants is de standaardtaal); `src/i18n/i18n.test.ts` controleert dat.
+- **Migraties:** nieuw bestand in `supabase/migrations/` plus een rollback met dezelfde naam in
+  `supabase/rollbacks/`. Bestaande migraties nooit aanpassen.
+- **Geheimen:** nooit secret keys, API-keys of wachtwoorden in de repo of in de chat. De publishable key mag
+  in `.env.production`. De Anthropic-key van productie staat alleen in Supabase; beta krijgt
+  `ANTHROPIC_API_KEY_BETA` via GitHub-secrets. Geen e-mailadressen van gebruikers in de (openbare) repo.
+- Beta-uiterlijk via `VITE_OMGEVING=beta` (label, naam, kleur) en `beta-icons/` (iconen met BETA-label).
+
+## Controleren voor je pusht
+- `npx tsc -b` en `npm test`.
+- UI-wijzigingen: bouw met nep-Supabase (`VITE_SUPABASE_URL=https://demo.supabase.co VITE_SUPABASE_ANON_KEY=x`)
+  en bekijk het met Playwright op een iPhone-viewport, met gemockte Supabase-routes.
