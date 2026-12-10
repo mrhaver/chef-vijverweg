@@ -1,3 +1,4 @@
+import { RecipeDetailSkeleton } from '../components/Loading';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { BookmarkPlus } from 'lucide-react';
@@ -16,7 +17,7 @@ export default function SharedRecipe() {
   const [servings, setServings] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
-  if (loading) return <main className="page"><p className="muted">{t('Laden…')}</p></main>;
+  if (loading) return <RecipeDetailSkeleton />;
   if (error || !recipe)
     return (
       <main className="page center">

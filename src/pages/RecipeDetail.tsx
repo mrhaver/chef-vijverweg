@@ -1,3 +1,4 @@
+import { RecipeDetailSkeleton } from '../components/Loading';
 import { shareText } from '../lib/share';
 import { useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -28,7 +29,7 @@ export default function RecipeDetail() {
   const [toast, setToast] = useState<string | null>(null);
 
   if (error) return <main className="page"><p className="error">{error}</p></main>;
-  if (!recipe) return <main className="page"><p className="muted">{t('Laden…')}</p></main>;
+  if (!recipe) return <RecipeDetailSkeleton />;
 
   const people = servings ?? recipe.servings;
   const flash = (m: string) => {

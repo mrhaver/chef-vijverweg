@@ -1,3 +1,4 @@
+import { GroupedListSkeleton } from '../components/Loading';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { addShoppingItem, deleteShoppingItems, listIngredients, listShopping, setChecked } from '../lib/api';
@@ -148,6 +149,7 @@ export default function Shopping() {
         <button className="primary" disabled={!text.trim()} aria-label={t('Toevoegen')}><Plus size={20} /></button>
       </form>
       {error && <p className="error">{error}</p>}
+      {items == null && !error && <GroupedListSkeleton />}
       {items?.length === 0 && <p className="muted">{t('De lijst is leeg. Voeg iets toe of zet een recept op de lijst.')}</p>}
 
       {groups.map(([cat, list]) => (

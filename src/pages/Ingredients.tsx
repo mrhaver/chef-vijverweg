@@ -1,3 +1,4 @@
+import { GroupedListSkeleton } from '../components/Loading';
 import { useMemo, useState, type FormEvent } from 'react';
 import { Plus } from 'lucide-react';
 import { deleteIngredient, listIngredients, upsertIngredient } from '../lib/api';
@@ -88,6 +89,7 @@ export default function Ingredients() {
         </form>
       )}
 
+      {data == null && !error && <GroupedListSkeleton />}
       {data?.length === 0 && <p className="muted">{t('Ingrediënten worden automatisch toegevoegd als je een recept opslaat. Je kunt ze hier ook zelf aanmaken.')}</p>}
       {grouped.map(([cat, items]) => (
         <section key={cat}>

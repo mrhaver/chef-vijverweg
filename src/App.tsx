@@ -1,3 +1,4 @@
+import { LoadingScreen } from './components/Loading';
 import { useEffect, useRef } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Menu } from 'lucide-react';
@@ -42,7 +43,7 @@ export default function App() {
         path="*"
         element={
           loading ? (
-            <main className="page center">{t('Laden…')}</main>
+            <LoadingScreen />
           ) : !session ? (
             <Login />
           ) : !household ? (

@@ -5,6 +5,7 @@ import { listRecipes } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
 import type { Recipe } from '../lib/types';
 import { t } from '../i18n';
+import { RecipeListSkeleton } from '../components/Loading';
 
 function haystack(r: Recipe): string {
   return [r.title, r.description ?? '', ...r.tags, ...(r.recipe_ingredients ?? []).map((ri) => ri.ingredient?.name ?? '')]
@@ -55,14 +56,7 @@ export default function Recipes() {
         </div>
       )}
       {loading && (
-        <ul className="recipe-list" aria-label={t('Laden…')}>
-          {[0, 1, 2].map((k) => (
-            <li key={k} className="recipe-card skeleton">
-              <div className="thumb" />
-              <div><span className="sk-line" /><span className="sk-line short" /></div>
-            </li>
-          ))}
-        </ul>
+        <RecipeListSkeleton />
       )}
       {error && <p className="error">{error}</p>}
       {!loading && recipes?.length === 0 && (
