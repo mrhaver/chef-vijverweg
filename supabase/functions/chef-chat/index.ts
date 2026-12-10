@@ -1,0 +1,357 @@
+// Supabase Edge Function: Chef(ke), de AI-hulp in de app (Claude Haiku 5.5).
+// De AI past zelf niets aan in de database: hij stelt acties voor (pagina openen, weekmenu,
+// recept, boodschappen) die de app als knoppen toont. De gebruiker bevestigt altijd zelf.
+// Grenzen: daglimiet per huishouden (plans.daily_ai_chats), korte geschiedenis, kleine antwoorden
+// en hooguit een paar tool-rondes per bericht.
+import Anthropic from 'npm:@anthropic-ai/sdk';
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { kiesTaal, taalVan, vertaalAntwoord } from '../_shared/taal.ts';
+import { laadCatalogus, type Catalogus } from '../_shared/catalogus.ts';
+
+const MODEL = 'claude-haiku-5-5';
+const MAX_HISTORY = 12; // berichten die we meesturen
+const MAX_CHARS = 2000; // per bericht
+const MAX_ROUNDS = 4; // tool-rondes per bericht
+const MAX_RECIPES_IN_CONTEXT = 250;
+const MAX_ACTIONS = 6;
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+class UserError extends Error {
+  constructor(message: string, public code: string, public status = 400) {
+    super(message);
+  }
+}
+
+const nullable = (type: string) => ({ anyOf: [{ type }, { type: 'null' }] });
+
+const PAGES = ['recept_link', 'recept_foto', 'recept_zelf', 'recepten', 'recept', 'weekmenu', 'boodschappen', 'ingredienten'];
+
+function tools(c: Catalogus): Anthropic.Tool[] {
+  return [
+    {
+      name: 'open_page',
+      description:
+        'Toon een knop naar een pagina in de app. recept_link = recept importeren vanaf een link (geef de url mee als de gebruiker die al noemde), ' +
+        'recept_foto = recept van een foto, recept_zelf = zelf intypen, recept = een bestaand recept (geef recipe_id), ' +
+        'recepten / weekmenu / boodschappen / ingredienten = die lijst.',
+      strict: true,
+      input_schema: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['page', 'label', 'recipe_id', 'url'],
+        properties: {
+          page: { type: 'string', enum: PAGES },
+          label: { type: 'string', description: 'Korte knoptekst' },
+          recipe_id: nullable('string'),
+          url: nullable('string'),
+        },
+      },
+    },
+    {
+      name: 'propose_week_menu',
+      description:
+        'Stel een weekmenu voor met BESTAANDE recepten van het huishouden (alleen recipe_id uit de lijst). ' +
+        'De gebruiker ziet het voorstel en zet het zelf in het weekmenu.',
+      strict: true,
+      input_schema: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['days'],
+        properties: {
+          days: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['date', 'recipe_id', 'servings'],
+              properties: {
+                date: { type: 'string', description: 'YYYY-MM-DD' },
+                recipe_id: { type: 'string' },
+                servings: nullable('integer'),
+              },
+            },
+          },
+        },
+      },
+    },
+    {
+      name: 'propose_recipe',
+      description:
+        'Stel een nieuw recept voor (bv. als er te weinig recepten zijn voor een weekmenu). ' +
+        'De gebruiker bekijkt het en slaat het zelf op. Hooguit 3 per antwoord.',
+      strict: true,
+      input_schema: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['title', 'description', 'servings', 'prep_minutes', 'tags', 'ingredients', 'steps'],
+        properties: {
+          title: { type: 'string' },
+          description: nullable('string'),
+          servings: { type: 'integer' },
+          prep_minutes: nullable('integer'),
+          tags: { type: 'array', items: { type: 'string' } },
+          ingredients: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['name', 'quantity', 'unit', 'note', 'category'],
+              properties: {
+                name: { type: 'string' },
+                quantity: nullable('number'),
+                unit: { type: 'string', enum: c.units },
+                note: nullable('string'),
+                category: { type: 'string', enum: c.categories },
+              },
+            },
+          },
+          steps: { type: 'array', items: { type: 'string' } },
+        },
+      },
+    },
+    {
+      name: 'propose_shopping',
+      description: 'Stel artikelen voor de boodschappenlijst voor. De gebruiker voegt ze zelf toe.',
+      strict: true,
+      input_schema: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['items'],
+        properties: {
+          items: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['name', 'quantity', 'unit', 'category'],
+              properties: {
+                name: { type: 'string' },
+                quantity: nullable('number'),
+                unit: { type: 'string', enum: c.units },
+                category: { type: 'string', enum: c.categories },
+              },
+            },
+          },
+        },
+      },
+    },
+  ];
+}
+
+function systemPrompt(lang: 'brabants' | 'nl'): string {
+  const persona = lang === 'brabants'
+    ? `Je heet Chefke, de Brabantse kookvriend in de app Recepkes. Je praat gewoon Nederlands met hier en daar een licht Brabants woordje ("ge", "oe", "efkes", "houdoe", "gin", "nie", "bietje"), niet overdreven.`
+    : `Je heet Chef, de kookhulp in de app Recepkes. Je praat gewoon, vriendelijk Nederlands.`;
+  return `${persona}
+
+Je helpt een huishouden met hun recepten, weekmenu en boodschappen. Je ziet hieronder hun recepten en het weekmenu.
+
+Wat je kunt (via tools, die worden als knoppen getoond; de gebruiker bevestigt zelf):
+- open_page: de gebruiker naar de juiste plek sturen. Wil iemand een recept toevoegen, vraag dan (als dat nog niet duidelijk is) of het via een link, een foto of zelf intypen gaat en geef de knop. Noemt de gebruiker een link, geef die mee.
+- propose_week_menu: een weekmenu voorstellen met hun BESTAANDE recepten (recipe_id uit de lijst, data vanaf vandaag). Wissel af, let op wat al gepland staat.
+- propose_recipe: nieuwe recepten voorstellen. Doe dit als er te weinig recepten zijn of als iemand om ideeën vraagt. Vraag eerst kort (hooguit 2 vragen tegelijk) wat ze lekker vinden, voor hoeveel personen en of er dingen zijn die ze niet eten, tenzij dat al bekend is. Nieuwe recepten kunnen pas in het weekmenu als ze zijn opgeslagen; zeg dat erbij.
+- propose_shopping: artikelen voor de boodschappenlijst voorstellen.
+
+Regels:
+- Houd antwoorden kort: een paar zinnen. Geen lange lijsten in tekst als een tool het beter toont.
+- Zeg nooit dat iets al is opgeslagen of ingepland: jij stelt voor, de gebruiker drukt op de knop.
+- Verzin geen recipe_id's.
+- Alleen onderwerpen rond koken, eten, boodschappen en deze app. Vraagt iemand iets anders, zeg dan vriendelijk dat je daar nie mee kunt helpen.
+- Lukt iets niet of is het te ingewikkeld, zeg dat dan eerlijk in één zin en stop. Ga niet eindeloos door.
+- Recepten die je voorstelt schrijf je in standaard Nederlands; ingrediëntnamen beginnen met een hoofdletter.`;
+}
+
+type HistoryMessage = { role: 'user' | 'assistant'; text: string };
+
+function cleanHistory(raw: unknown): HistoryMessage[] {
+  if (!Array.isArray(raw)) throw new UserError('Ongeldige aanvraag', 'invalid');
+  const msgs = raw
+    .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string' && m.text.trim())
+    .map((m) => ({ role: m.role as 'user' | 'assistant', text: String(m.text).slice(0, MAX_CHARS) }))
+    .slice(-MAX_HISTORY);
+  while (msgs.length && msgs[0].role !== 'user') msgs.shift(); // eerste bericht moet van de gebruiker zijn
+  if (!msgs.length || msgs[msgs.length - 1].role !== 'user') throw new UserError('Ongeldige aanvraag', 'invalid');
+  return msgs;
+}
+
+const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+
+async function handle(req: Request): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  if (req.method !== 'POST') return json({ error: 'Alleen POST' }, 405);
+
+  const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
+  const supaUrl = Deno.env.get('SUPABASE_URL')!;
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  if (!apiKey) return json({ error: 'ANTHROPIC_API_KEY ontbreekt in de Edge Function secrets.' }, 500);
+
+  const authHeader = req.headers.get('Authorization') ?? '';
+  const userDb = createClient(supaUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
+  const { data: { user } } = await userDb.auth.getUser(authHeader.replace(/^Bearer\s+/i, ''));
+  if (!user) return json({ error: 'Niet ingelogd' }, 401);
+  const { data: member } = await userDb.from('household_members').select('household_id, display_name').eq('user_id', user.id).maybeSingle();
+  if (!member) return json({ error: 'Je hoort nog niet bij een huishouden' }, 403);
+  const householdId = member.household_id as string;
+  const admin = createClient(supaUrl, serviceKey);
+
+  let usageId: number | null = null;
+  try {
+    const body = await req.json().catch(() => ({}));
+    const lang = kiesTaal(body.lang);
+    const history = cleanHistory(body.messages);
+
+    const { data: id, error: quotaError } = await admin.rpc('reserve_ai', { p_household: householdId, p_user: user.id, p_kind: 'chat' });
+    if (quotaError) {
+      if (quotaError.message.includes('DAGLIMIET')) throw new UserError(quotaError.message.replace(/^.*DAGLIMIET:\s*/, ''), 'limit', 429);
+      throw new Error(quotaError.message);
+    }
+    usageId = id as number;
+
+    // Context: recepten en weekmenu van dit huishouden (via de gebruiker, dus binnen de beveiligingsregels)
+    const today = new Date();
+    const until = new Date(today.getTime() + 21 * 864e5);
+    const [{ data: recipes }, { data: plan }, catalogus] = await Promise.all([
+      userDb.from('recipes').select('id,title,tags,servings,prep_minutes').order('title').limit(MAX_RECIPES_IN_CONTEXT),
+      userDb.from('meal_plan').select('day,recipe_id,servings').gte('day', isoDay(today)).lte('day', isoDay(until)).order('day'),
+      laadCatalogus(admin),
+    ]);
+    const recipeList = (recipes ?? []) as { id: string; title: string; tags: string[]; servings: number; prep_minutes: number | null }[];
+    const recipeIds = new Map(recipeList.map((r) => [r.id, r]));
+    const weekday = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Amsterdam' });
+    const context = [
+      `Vandaag: ${weekday.format(today)} (${isoDay(today)}).`,
+      `Naam gebruiker: ${member.display_name ?? 'onbekend'}.`,
+      `Recepten van het huishouden (${recipeList.length}):`,
+      ...recipeList.map((r) => `- ${r.id} | ${r.title} | ${r.servings} pers.${r.prep_minutes ? ` | ${r.prep_minutes} min` : ''}${r.tags?.length ? ` | ${r.tags.join(', ')}` : ''}`),
+      `Al gepland (komende 3 weken):`,
+      ...((plan ?? []) as { day: string; recipe_id: string; servings: number }[])
+        .map((p) => `- ${p.day}: ${recipeIds.get(p.recipe_id)?.title ?? 'recept'} (${p.servings} pers.)`),
+    ].join('\n');
+
+    const client = new Anthropic({ apiKey });
+    const messages: Anthropic.MessageParam[] = history.map((m) => ({ role: m.role, content: m.text }));
+    const actions: Record<string, unknown>[] = [];
+    let reply = '';
+    let inputTokens = 0;
+    let outputTokens = 0;
+
+    for (let round = 0; round < MAX_ROUNDS; round++) {
+      const res = await client.messages.create({
+        model: MODEL,
+        max_tokens: 6000,
+        output_config: { effort: 'low' },
+        system: [
+          { type: 'text', text: systemPrompt(lang), cache_control: { type: 'ephemeral' } },
+          { type: 'text', text: context },
+        ],
+        tools: tools(catalogus),
+        messages,
+      });
+      inputTokens += res.usage.input_tokens;
+      outputTokens += res.usage.output_tokens;
+
+      if (res.stop_reason === 'refusal') throw new UserError('Daar kan ik je niet mee helpen.', 'refusal', 422);
+      const text = res.content.filter((b): b is Anthropic.TextBlock => b.type === 'text').map((b) => b.text).join('\n').trim();
+      if (text) reply = reply ? `${reply}\n\n${text}` : text;
+      if (res.stop_reason !== 'tool_use') break;
+
+      messages.push({ role: 'assistant', content: res.content });
+      const results: Anthropic.ToolResultBlockParam[] = [];
+      for (const block of res.content) {
+        if (block.type !== 'tool_use') continue;
+        const outcome = actions.length >= MAX_ACTIONS
+          ? { ok: false, msg: 'Genoeg voorstellen voor nu; rond af.' }
+          : toAction(block.name, block.input as Record<string, unknown>, recipeIds, today);
+        if ('action' in outcome) actions.push(outcome.action);
+        results.push({
+          type: 'tool_result',
+          tool_use_id: block.id,
+          content: 'action' in outcome ? 'Getoond aan de gebruiker als knop. Rond nu af met een korte zin.' : outcome.msg,
+          is_error: !('action' in outcome) || undefined,
+        });
+      }
+      messages.push({ role: 'user', content: results });
+    }
+    if (!reply && !actions.length) throw new UserError('Ik kreeg er even geen goed antwoord op. Probeer het anders te vragen.', 'ai_error', 502);
+
+    await admin.from('ai_usage').update({ model: MODEL, input_tokens: inputTokens, output_tokens: outputTokens }).eq('id', usageId);
+    const { data: quota } = await userDb.rpc('ai_quota');
+    return json({ reply, actions, quota });
+  } catch (e) {
+    if (usageId != null) await admin.from('ai_usage').delete().eq('id', usageId);
+    if (e instanceof UserError) return json({ error: e.message, code: e.code }, e.status);
+    console.error(e);
+    return json({ error: 'Er ging iets mis bij de chat. Probeer het nog eens.', code: 'ai_error' }, 502);
+  }
+}
+
+type Outcome = { action: Record<string, unknown> } | { ok: false; msg: string };
+
+/** Controleer wat de AI voorstelt voordat de app het te zien krijgt. */
+function toAction(name: string, input: Record<string, unknown>, recipes: Map<string, { title: string; servings: number }>, today: Date): Outcome {
+  if (name === 'open_page') {
+    const page = String(input.page);
+    if (!PAGES.includes(page)) return { ok: false, msg: 'Onbekende pagina.' };
+    const recipeId = typeof input.recipe_id === 'string' ? input.recipe_id : null;
+    if (page === 'recept' && (!recipeId || !recipes.has(recipeId))) return { ok: false, msg: 'Dat recept bestaat niet.' };
+    let url = typeof input.url === 'string' ? input.url.trim().slice(0, 2000) : null;
+    if (url && !/^https?:\/\//i.test(url)) url = null;
+    return { action: { type: 'open_page', page, label: String(input.label ?? '').slice(0, 60), recipe_id: recipeId, url: page === 'recept_link' ? url : null } };
+  }
+  if (name === 'propose_week_menu') {
+    const first = isoDay(today);
+    const last = isoDay(new Date(today.getTime() + 31 * 864e5));
+    const days = (Array.isArray(input.days) ? input.days : [])
+      .filter((d) => d && typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && d.date >= first && d.date <= last && recipes.has(d.recipe_id))
+      .slice(0, 14)
+      .map((d) => ({
+        date: d.date,
+        recipe_id: d.recipe_id,
+        title: recipes.get(d.recipe_id)!.title,
+        servings: Number.isInteger(d.servings) && d.servings > 0 && d.servings <= 50 ? d.servings : recipes.get(d.recipe_id)!.servings,
+      }));
+    if (!days.length) return { ok: false, msg: 'Geen geldige dagen: gebruik bestaande recipe_id\'s en data vanaf vandaag.' };
+    return { action: { type: 'week_menu', days } };
+  }
+  if (name === 'propose_recipe') {
+    const ingredients = Array.isArray(input.ingredients) ? input.ingredients.slice(0, 40) : [];
+    const steps = Array.isArray(input.steps) ? input.steps.slice(0, 30).map(String) : [];
+    if (!input.title || !ingredients.length || !steps.length) return { ok: false, msg: 'Recept onvolledig.' };
+    const cap = (s: string) => s.trim().charAt(0).toUpperCase() + s.trim().slice(1);
+    return {
+      action: {
+        type: 'recipe',
+        recipe: {
+          title: String(input.title).slice(0, 120),
+          description: input.description ?? null,
+          servings: input.servings,
+          prep_minutes: input.prep_minutes ?? null,
+          tags: (Array.isArray(input.tags) ? input.tags : []).slice(0, 4).map((t) => String(t).toLowerCase()),
+          ingredients: ingredients.map((i) => ({ ...i, name: cap(String(i.name)) })),
+          steps,
+        },
+      },
+    };
+  }
+  if (name === 'propose_shopping') {
+    const items = (Array.isArray(input.items) ? input.items : []).slice(0, 40)
+      .filter((i) => i && typeof i.name === 'string' && i.name.trim())
+      .map((i) => ({ ...i, name: String(i.name).trim().charAt(0).toUpperCase() + String(i.name).trim().slice(1) }));
+    if (!items.length) return { ok: false, msg: 'Geen artikelen.' };
+    return { action: { type: 'shopping', items } };
+  }
+  return { ok: false, msg: 'Onbekende tool.' };
+}
+
+Deno.serve(async (req) => {
+  const lang = await taalVan(req);
+  return vertaalAntwoord(await handle(req), lang);
+});

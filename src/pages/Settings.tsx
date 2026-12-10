@@ -1,6 +1,7 @@
-import { Languages, LogOut, ShieldCheck, UserPlus } from 'lucide-react';
+import { ChevronRight, Languages, LayoutGrid, LogOut, ShieldCheck, UserPlus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCatalog } from '../lib/catalog';
+import { MAX_NAV, NAV_ITEMS, setNav, useNav } from '../lib/nav';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { useAsync } from '../lib/useAsync';
@@ -11,6 +12,10 @@ import { getLang, LANGUAGES, setLang, t, type Lang } from '../i18n';
 export default function Settings() {
   const { household, session, displayName } = useAuth();
   const { isAdmin } = useCatalog();
+  const nav = useNav();
+  const inNav = (id: string) => nav.some((n) => n.id === id);
+  const toggleNav = (id: (typeof NAV_ITEMS)[number]['id']) =>
+    setNav(inNav(id) ? nav.map((n) => n.id).filter((x) => x !== id) : [...nav.map((n) => n.id), id]);
   const { data: members } = useAsync<Member[]>(async () => {
     const { data, error } = await supabase.from('household_members').select('user_id,display_name');
     if (error) throw error;
@@ -33,6 +38,20 @@ export default function Settings() {
   return (
     <main className="page">
       <h1>{t('Meer')}</h1>
+      {NAV_ITEMS.some((i) => !inNav(i.id)) && (
+        <section>
+          <ul className="list">
+            {NAV_ITEMS.filter((i) => !inNav(i.id)).map((i) => (
+              <li key={i.id}>
+                <Link className="list-link" to={i.path}>
+                  <span className="row"><i.icon size={20} /> {i.label()}</span>
+                  <ChevronRight size={18} className="muted" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="card stack">
         <h2>{t('Huishouden: {name}', { name: household!.name })}</h2>
         <p>
@@ -55,6 +74,21 @@ export default function Settings() {
             {LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
           </select>
         </label>
+      </section>
+      <section className="card stack">
+        <h3 className="row"><LayoutGrid size={18} /> {t('Menu onderaan')}</h3>
+        <p className="muted small">{t('Kies wat je onderin wilt zien (hooguit {n}). De rest vind je hier onder Meer.', { n: MAX_NAV })}</p>
+        {NAV_ITEMS.map((i) => (
+          <label key={i.id} className="row check-row">
+            <input
+              type="checkbox"
+              checked={inNav(i.id)}
+              disabled={(!inNav(i.id) && nav.length >= MAX_NAV) || (inNav(i.id) && nav.length === 1)}
+              onChange={() => toggleNav(i.id)}
+            />
+            <i.icon size={18} /> {i.label()}
+          </label>
+        ))}
       </section>
       {isAdmin && (
         <section className="card stack">

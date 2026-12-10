@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { BookOpen, CalendarDays, Carrot, Menu, ShoppingCart } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import { useAuth } from './lib/auth';
 import { isConfigured } from './lib/supabase';
 import Login from './pages/Login';
@@ -16,6 +16,8 @@ import Settings from './pages/Settings';
 import SharedRecipe from './pages/SharedRecipe';
 import JoinInvite from './pages/JoinInvite';
 import Admin from './pages/Admin';
+import Chef from './pages/Chef';
+import { useNav } from './lib/nav';
 import { loadCatalog } from './lib/catalog';
 import { t } from './i18n';
 
@@ -70,6 +72,7 @@ function useTransitionClass(path: string): string {
 function Shell() {
   const { pathname } = useLocation();
   const transition = useTransitionClass(pathname);
+  const nav = useNav();
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
@@ -80,7 +83,8 @@ function Shell() {
     <div className="shell">
       <div className={`content ${transition}`} key={pathname}>
         <Routes>
-          <Route path="/" element={<Navigate to="/recepten" replace />} />
+          <Route path="/" element={<Navigate to="/chef" replace />} />
+          <Route path="/chef" element={<Chef />} />
           <Route path="/recepten" element={<Recipes />} />
           <Route path="/recepten/nieuw" element={<NewRecipe />} />
           <Route path="/recepten/:id" element={<RecipeDetail />} />
@@ -90,14 +94,13 @@ function Shell() {
           <Route path="/weekmenu" element={<WeekMenu />} />
           <Route path="/instellingen" element={<Settings />} />
           <Route path="/beheer" element={<Admin />} />
-          <Route path="*" element={<Navigate to="/recepten" replace />} />
+          <Route path="*" element={<Navigate to="/chef" replace />} />
         </Routes>
       </div>
       <nav className="tabbar">
-        <NavLink to="/recepten" aria-label={t('Recepten')}><BookOpen /><span className="tab-label">{t('Recepten')}</span></NavLink>
-        <NavLink to="/weekmenu" aria-label={t('Weekmenu')}><CalendarDays /><span className="tab-label">{t('Weekmenu')}</span></NavLink>
-        <NavLink to="/boodschappen" aria-label={t('Boodschappen')}><ShoppingCart /><span className="tab-label">{t('Boodschappen')}</span></NavLink>
-        <NavLink to="/ingredienten" aria-label={t('Ingrediënten')}><Carrot /><span className="tab-label">{t('Ingrediënten')}</span></NavLink>
+        {nav.map((item) => (
+          <NavLink key={item.id} to={item.path} aria-label={item.label()}><item.icon /><span className="tab-label">{item.label()}</span></NavLink>
+        ))}
         <NavLink to="/instellingen" aria-label={t('Meer')}><Menu /><span className="tab-label">{t('Meer')}</span></NavLink>
       </nav>
     </div>

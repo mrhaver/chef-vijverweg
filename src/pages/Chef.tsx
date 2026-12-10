@@ -1,0 +1,236 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { CalendarPlus, Check, ChefHat, RotateCcw, Send, ShoppingCart, Utensils } from 'lucide-react';
+import { useAuth, useHouseholdId } from '../lib/auth';
+import { addMeal, addShoppingItem, getAiQuota, listShopping, type AiQuota } from '../lib/api';
+import { loadChat, pagePath, saveChat, sendChat, type ChatAction, type ChatMessage, type ChatRecipe } from '../lib/chat';
+import type { RecipeDraft } from '../import';
+import { plural, t } from '../i18n';
+
+const newId = () => Math.random().toString(36).slice(2);
+
+/** Startscherm: vraag Chef(ke) wat je wilt doen. */
+export default function Chef() {
+  const householdId = useHouseholdId();
+  const { displayName } = useAuth();
+  const [messages, setMessages] = useState<ChatMessage[]>(() => loadChat(householdId));
+  const [input, setInput] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [quota, setQuota] = useState<AiQuota | null>(null);
+  const bottom = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    getAiQuota().then(setQuota);
+  }, []);
+  useEffect(() => {
+    saveChat(householdId, messages);
+    bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [householdId, messages, busy]);
+
+  const suggestions = [
+    t('Ik wil een recept toevoegen'),
+    t('Maak een weekmenu voor me'),
+    t('Wat zullen we vandaag eten?'),
+    t('Geef me een idee voor iets nieuws'),
+  ];
+
+  async function send(text: string) {
+    const msg = text.trim();
+    if (!msg || busy) return;
+    const next: ChatMessage[] = [...messages, { id: newId(), role: 'user', text: msg }];
+    setMessages(next);
+    setInput('');
+    setBusy(true);
+    try {
+      const res = await sendChat(next);
+      setMessages((m) => [...m, { id: newId(), role: 'assistant', text: res.reply, actions: res.actions }]);
+      if (res.quota) setQuota(res.quota);
+    } catch (e) {
+      setMessages((m) => [...m, { id: newId(), role: 'assistant', text: (e as Error).message, error: true }]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function markDone(id: string, index: number) {
+    setMessages((ms) => ms.map((m) => (m.id === id ? { ...m, done: [...(m.done ?? []), index] } : m)));
+  }
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    send(input);
+  }
+
+  const limitReached = quota?.chat_limit != null && quota.chat_remaining === 0;
+
+  return (
+    <main className="page chat-page">
+      <header className="row between">
+        <h1 className="row"><ChefHat size={26} /> {t('Chef')}</h1>
+        {messages.length > 0 && (
+          <button className="link" onClick={() => setMessages([])} disabled={busy}>
+            <RotateCcw size={16} /> {t('Nieuw gesprek')}
+          </button>
+        )}
+      </header>
+
+      <div className="chat-log" aria-live="polite">
+        <div className="bubble assistant">
+          {displayName ? t('Hoi {name}! Wat wil je doen?', { name: displayName }) : t('Hoi! Wat wil je doen?')}
+          <div className="muted small">{t('Ik kan je helpen met recepten toevoegen, een weekmenu maken, ideeën en de boodschappenlijst.')}</div>
+        </div>
+        {messages.length === 0 && (
+          <div className="chips">
+            {suggestions.map((s) => (
+              <button key={s} className="chip" onClick={() => send(s)} disabled={busy || limitReached}>{s}</button>
+            ))}
+          </div>
+        )}
+        {messages.map((m) => (
+          <div key={m.id} className={`bubble ${m.role}${m.error ? ' error' : ''}`}>
+            {m.text && <p>{m.text.replace(/\*\*/g, '')}</p>}
+            {m.actions?.map((a, i) => (
+              <ActionCard key={i} action={a} done={m.done?.includes(i) ?? false} onDone={() => markDone(m.id, i)} />
+            ))}
+          </div>
+        ))}
+        {busy && <div className="bubble assistant typing">{t('Chef denkt na…')}</div>}
+        <div ref={bottom} />
+      </div>
+
+      <form className="chat-input row" onSubmit={onSubmit}>
+        <textarea
+          className="grow"
+          rows={1}
+          value={input}
+          maxLength={2000}
+          placeholder={limitReached ? t('Daglimiet bereikt, morgen weer!') : t('Vraag het aan Chef…')}
+          disabled={limitReached}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              send(input);
+            }
+          }}
+          aria-label={t('Bericht')}
+        />
+        <button className="primary icon-btn" disabled={busy || !input.trim() || limitReached} aria-label={t('Versturen')}>
+          <Send size={18} />
+        </button>
+      </form>
+      {quota?.chat_limit != null && (
+        <p className="muted small chat-quota">
+          {t('Nog {n} van {limit} berichten vandaag', { n: quota.chat_remaining ?? 0, limit: quota.chat_limit })}
+        </p>
+      )}
+    </main>
+  );
+}
+
+function toDraft(r: ChatRecipe): RecipeDraft {
+  return {
+    title: r.title,
+    description: r.description ?? undefined,
+    servings: r.servings,
+    prep_minutes: r.prep_minutes,
+    tags: r.tags,
+    steps: r.steps,
+    ingredients: r.ingredients.map((i) => ({ name: i.name, quantity: i.quantity, unit: i.unit || null, note: i.note, category: i.category })),
+    notice: t('Dit recept is voorgesteld door Chef. Kijk het even na en sla het op.'),
+  };
+}
+
+const dayLabel = (iso: string) =>
+  new Date(`${iso}T12:00:00`).toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
+
+function ActionCard({ action, done, onDone }: { action: ChatAction; done: boolean; onDone: () => void }) {
+  const householdId = useHouseholdId();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(fn: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+      onDone();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const doneLabel = <span className="done-label"><Check size={16} /> {t('Gedaan')}</span>;
+
+  if (action.type === 'open_page') {
+    return (
+      <Link className="button action-btn" to={pagePath(action)} onClick={onDone}>
+        {action.label || t('Openen')}
+      </Link>
+    );
+  }
+
+  if (action.type === 'week_menu') {
+    return (
+      <div className="card action-card">
+        <strong><CalendarPlus size={16} /> {t('Voorstel weekmenu')}</strong>
+        <ul className="plain action-list">
+          {action.days.map((d) => (
+            <li key={d.date + d.recipe_id}><span className="muted">{dayLabel(d.date)}</span> {d.title} <span className="muted small">({d.servings} p.)</span></li>
+          ))}
+        </ul>
+        {done ? (
+          <>{doneLabel} <Link to="/weekmenu" className="small">{t('Bekijk weekmenu')}</Link></>
+        ) : (
+          <button className="primary" disabled={busy} onClick={() => run(async () => {
+            for (const d of action.days) await addMeal(householdId, d.date, d.recipe_id, d.servings);
+          })}>{t('Zet in weekmenu')}</button>
+        )}
+        {error && <p className="error">{error}</p>}
+      </div>
+    );
+  }
+
+  if (action.type === 'recipe') {
+    const r = action.recipe;
+    return (
+      <div className="card action-card">
+        <strong><Utensils size={16} /> {r.title}</strong>
+        {r.description && <span className="muted small">{r.description}</span>}
+        <span className="muted small">
+          {plural(r.ingredients.length, '{n} ingrediënt', '{n} ingrediënten')} · {plural(r.steps.length, '{n} stap', '{n} stappen')}
+          {r.prep_minutes ? ` · ${r.prep_minutes} min` : ''}
+        </span>
+        {done && doneLabel}
+        <button className={done ? '' : 'primary'} onClick={() => { onDone(); navigate('/recepten/nieuw', { state: { draft: toDraft(r) } }); }}>
+          {t('Bekijken en opslaan')}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="card action-card">
+      <strong><ShoppingCart size={16} /> {t('Voor de boodschappenlijst')}</strong>
+      <ul className="plain action-list">
+        {action.items.map((i, n) => (
+          <li key={n}>{i.quantity != null ? `${i.quantity} ${i.unit} ` : ''}{i.name}</li>
+        ))}
+      </ul>
+      {done ? (
+        <>{doneLabel} <Link to="/boodschappen" className="small">{t('Bekijk lijst')}</Link></>
+      ) : (
+        <button className="primary" disabled={busy} onClick={() => run(async () => {
+          const existing = await listShopping();
+          for (const i of action.items) {
+            await addShoppingItem(householdId, { ingredient_id: null, name: i.name, category: i.category, quantity: i.quantity, unit: i.unit || null }, existing);
+          }
+        })}>{t('Op de boodschappenlijst')}</button>
+      )}
+      {error && <p className="error">{error}</p>}
+    </div>
+  );
+}

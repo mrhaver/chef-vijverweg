@@ -1,0 +1,87 @@
+// Chef(ke): gesprek bewaren op het toestel en berichten naar de Edge Function sturen.
+import { FunctionsHttpError } from '@supabase/supabase-js';
+import { supabase } from './supabase';
+import type { AiQuota } from './api';
+import { getLang, t } from '../i18n';
+
+export type ChatPage = 'recept_link' | 'recept_foto' | 'recept_zelf' | 'recepten' | 'recept' | 'weekmenu' | 'boodschappen' | 'ingredienten';
+
+export interface ChatRecipe {
+  title: string;
+  description: string | null;
+  servings: number;
+  prep_minutes: number | null;
+  tags: string[];
+  ingredients: { name: string; quantity: number | null; unit: string; note: string | null; category: string }[];
+  steps: string[];
+}
+
+export type ChatAction =
+  | { type: 'open_page'; page: ChatPage; label: string; recipe_id: string | null; url: string | null }
+  | { type: 'week_menu'; days: { date: string; recipe_id: string; title: string; servings: number }[] }
+  | { type: 'recipe'; recipe: ChatRecipe }
+  | { type: 'shopping'; items: { name: string; quantity: number | null; unit: string; category: string }[] };
+
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  actions?: ChatAction[];
+  /** Acties die de gebruiker al heeft uitgevoerd (index in actions) */
+  done?: number[];
+  error?: boolean;
+}
+
+const MAX_STORED = 40;
+const key = (householdId: string) => `recepkes-chat-${householdId}`;
+
+export function loadChat(householdId: string): ChatMessage[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(key(householdId)) ?? '[]');
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveChat(householdId: string, messages: ChatMessage[]) {
+  try {
+    localStorage.setItem(key(householdId), JSON.stringify(messages.slice(-MAX_STORED)));
+  } catch {
+    /* vol of niet beschikbaar: dan alleen in het geheugen */
+  }
+}
+
+export class ChatError extends Error {
+  constructor(message: string, public code: string) {
+    super(message);
+  }
+}
+
+export async function sendChat(history: ChatMessage[]): Promise<{ reply: string; actions: ChatAction[]; quota: AiQuota | null }> {
+  const messages = history.filter((m) => !m.error).map((m) => ({ role: m.role, text: m.text || (m.actions?.length ? '(voorstel getoond)' : '') }));
+  const { data, error } = await supabase.functions.invoke('chef-chat', { body: { messages, lang: getLang() } });
+  if (error) {
+    if (error instanceof FunctionsHttpError) {
+      if (error.context.status === 404) throw new ChatError(t('De chat is nog niet ingesteld in Supabase.'), 'unavailable');
+      const res = (await error.context.json().catch(() => null)) as Record<string, unknown> | null;
+      throw new ChatError(typeof res?.error === 'string' ? res.error : t('De AI gaf een fout.'), typeof res?.code === 'string' ? res.code : 'ai_error');
+    }
+    throw new ChatError(t('De AI-functie is niet bereikbaar. Controleer je internetverbinding.'), 'unavailable');
+  }
+  return { reply: data?.reply ?? '', actions: Array.isArray(data?.actions) ? data.actions : [], quota: data?.quota ?? null };
+}
+
+/** Waar een open_page-actie naartoe gaat */
+export function pagePath(a: Extract<ChatAction, { type: 'open_page' }>): string {
+  switch (a.page) {
+    case 'recept_link': return `/recepten/nieuw?via=link${a.url ? `&url=${encodeURIComponent(a.url)}` : ''}`;
+    case 'recept_foto': return '/recepten/nieuw?via=foto';
+    case 'recept_zelf': return '/recepten/nieuw?via=zelf';
+    case 'recept': return a.recipe_id ? `/recepten/${a.recipe_id}` : '/recepten';
+    case 'recepten': return '/recepten';
+    case 'weekmenu': return '/weekmenu';
+    case 'boodschappen': return '/boodschappen';
+    case 'ingredienten': return '/ingredienten';
+  }
+}

@@ -50,6 +50,9 @@ const VAST: Record<string, string> = {
   'Er ging iets mis bij het lezen van de link. Probeer het nog eens.':
     'Er ging iets mis bij het lezen van de link. Probeer het nog ’s.',
   'AI-fout': 'De AI deed moeilijk',
+  'Daar kan ik je niet mee helpen.': 'Daar kan ik oe nie mee helpen.',
+  'Ik kreeg er even geen goed antwoord op. Probeer het anders te vragen.': 'Ik kreeg er efkes gin goed antwoord op. Vraag het eens op een andere manier.',
+  'Er ging iets mis bij de chat. Probeer het nog eens.': 'Er ging iets mis bij het kletsen. Probeer het nog ’s.',
 };
 
 const PATRONEN: [RegExp, string][] = [

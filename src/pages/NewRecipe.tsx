@@ -1,5 +1,5 @@
-import { useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ClipboardPaste, Link, ScanText } from 'lucide-react';
 import { importers, type RecipeDraft, type RecipeImporter } from '../import';
 import RecipeForm from '../components/RecipeForm';
@@ -11,14 +11,18 @@ import { t } from '../i18n';
 /** Kies hoe je een recept toevoegt: van foto, van link of zelf invoeren. */
 export default function NewRecipe() {
   const navigate = useNavigate();
-  const [draft, setDraft] = useState<RecipeDraft | null>(null);
+  const location = useLocation();
+  const [params] = useSearchParams();
+  const via = params.get('via'); // vanuit de chat: link, foto of zelf
+  // Een recept dat Chef voorstelde komt mee als state
+  const [draft, setDraft] = useState<RecipeDraft | null>(() => (location.state as { draft?: RecipeDraft } | null)?.draft ?? null);
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ fraction: number; label: string } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const pending = useRef<RecipeImporter | null>(null);
   const { data: quota } = useAsync(getAiQuota);
-  const [urlMode, setUrlMode] = useState<RecipeImporter | null>(null);
-  const [url, setUrl] = useState('');
+  const [urlMode, setUrlMode] = useState<RecipeImporter | null>(() => (via === 'link' ? importers.find((i) => i.input === 'url') ?? null : null));
+  const [url, setUrl] = useState(() => params.get('url') ?? '');
   const [urlError, setUrlError] = useState<string | null>(null);
 
   async function start(imp: RecipeImporter, input?: File[] | string) {
@@ -35,6 +39,14 @@ export default function NewRecipe() {
       setProgress(null);
     }
   }
+
+  useEffect(() => {
+    if (via === 'zelf' && !draft) {
+      const manual = importers.find((i) => i.input === 'none');
+      if (manual) start(manual);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [via]);
 
   function choose(imp: RecipeImporter) {
     if (imp.input === 'image') {
