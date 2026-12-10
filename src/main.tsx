@@ -9,6 +9,7 @@ import './styles.css';
 // Beta-omgeving herkenbaar maken (zie deploy.yml: VITE_OMGEVING=beta)
 if (import.meta.env.VITE_OMGEVING === 'beta') {
   document.title = 'Recepkes beta';
+  document.documentElement.classList.add('glass-nav'); // glazen tabbalk eerst alleen in beta uitproberen
   const badge = document.createElement('div');
   badge.className = 'beta-badge';
   badge.textContent = 'BETA';

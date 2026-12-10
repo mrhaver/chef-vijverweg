@@ -10,6 +10,7 @@
   --danger: #b3261e;
   --radius: 14px;
   --tabbar-h: 64px;
+  --tabbar-gap: 0px; /* ruimte onder een zwevende tabbalk (beta: glass) */
   color-scheme: light;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 16px;
@@ -33,7 +34,7 @@ a { color: var(--green); }
 }
 .page.narrow { max-width: 420px; }
 .page.center { text-align: center; padding-top: 30vh; }
-.shell .content { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px); }
+.shell .content { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--tabbar-gap) + 12px); }
 
 .stack { display: flex; flex-direction: column; gap: 12px; }
 .info-rows { display: flex; flex-direction: column; gap: 4px; }
@@ -190,7 +191,7 @@ button.icon { min-width: 44px; padding: 0; border: none; background: none; color
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 16px);
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--tabbar-gap) + 16px);
   background: var(--text);
   color: #fff;
   padding: 10px 18px;
@@ -496,11 +497,11 @@ button.link.danger-link { color: var(--danger); flex-shrink: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { border-radius: 999px; padding: 8px 14px; min-height: 0; font-size: 0.92rem; background: #fff; }
 .chat-page { padding-bottom: 110px; }
-.chat-end { scroll-margin-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 110px); }
+.chat-end { scroll-margin-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--tabbar-gap) + 110px); }
 /* Chatbalk vast onderaan, net boven de tabbalk */
 .chat-bar {
   position: fixed; z-index: 5; left: 0; right: 0; margin: 0 auto; max-width: 640px;
-  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--tabbar-gap));
   padding: 8px 16px 12px; background: var(--bg);
 }
 .chat-input { display: flex; align-items: flex-end; gap: 8px; }
@@ -538,3 +539,21 @@ select.inline-select { width: auto; }
   background: #b4561d; color: #fff; font: 700 0.65rem/1 system-ui, sans-serif; letter-spacing: 0.08em;
   padding: calc(env(safe-area-inset-top) + 3px) 8px 3px; border-bottom-left-radius: 6px;
 }
+
+/* Beta: zwevende glazen tabbalk (alleen als <html> de klasse glass-nav heeft, zie main.tsx) */
+.glass-nav { --tabbar-gap: 12px; }
+.glass-nav .tabbar {
+  left: 16px; right: 16px; max-width: 460px; margin: 0 auto;
+  bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-gap));
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: 0 10px 30px rgba(40, 30, 20, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+.glass-nav .tabbar a { border-radius: 999px; margin: 6px 2px; height: calc(var(--tabbar-h) - 12px); }
+.glass-nav .tabbar a.active { background: rgba(47, 107, 79, 0.13); }
+.glass-nav .tabbar a.active::after { display: none; }
+.glass-nav .chat-bar { background: linear-gradient(to top, var(--bg) 70%, rgba(250, 247, 242, 0)); }
