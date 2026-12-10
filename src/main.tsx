@@ -6,6 +6,15 @@ import App from './App';
 import { registerSW } from 'virtual:pwa-register';
 import './styles.css';
 
+// Beta-omgeving herkenbaar maken (zie deploy.yml: VITE_OMGEVING=beta)
+if (import.meta.env.VITE_OMGEVING === 'beta') {
+  document.title = 'Recepkes beta';
+  const badge = document.createElement('div');
+  badge.className = 'beta-badge';
+  badge.textContent = 'BETA';
+  document.body.appendChild(badge);
+}
+
 // Nieuwe versie automatisch ophalen en herladen. Vooral nodig voor de app op het beginscherm,
 // die vaak niet opnieuw opstart maar alleen weer naar voren komt.
 const updateSW = registerSW({

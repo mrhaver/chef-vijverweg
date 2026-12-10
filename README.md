@@ -71,6 +71,26 @@ update households set plan = 'onbeperkt' where name = 'Vijverweg 10';
 
 Leden kunnen hun eigen abonnement niet wijzigen. Voor een betaald abonnement later: voeg een rij toe aan `plans` en zet `plan`/`plan_until` vanuit een betaal-webhook (bv. Stripe) met de service role.
 
+## Beta en productie
+
+Elke push naar `main` gaat eerst naar **beta** en pas na jouw akkoord naar **productie**.
+
+| | Beta | Productie |
+|---|---|---|
+| App | https://beta.recepkes.nl (repo `mrhaver/recepkes-beta`, branch `gh-pages`) | https://app.recepkes.nl |
+| Supabase | project `recepkes-beta` (wordt bij de eerste run automatisch aangemaakt) | `pmgumfcxelormzlackpa` |
+| Uitrollen | automatisch | na **Review deployments → Approve** bij de run in Actions |
+
+- De beta-app heeft een oranje **BETA**-label en heet op je beginscherm *Recepkes beta*.
+- De eerste gebruiker die in beta inlogt, wordt bij de volgende uitrol beheerder; huishoudens van beheerders krijgen daar Chef-kok.
+- Wacht een oudere versie nog op akkoord als er een nieuwe binnenkomt, dan vervalt de oudere.
+- Een gepauzeerd beta-project (gratis projecten pauzeren na een week stilte) wordt bij de volgende uitrol weer aangezet.
+
+Benodigde GitHub-geheimen: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `BACKUP_PASSWORD` (productie),
+`SUPABASE_BETA_DB_PASSWORD`, `ANTHROPIC_API_KEY_BETA` en `BETA_PAGES_TOKEN` (beta). De Anthropic-key van productie
+staat alleen in Supabase (Edge Functions → Secrets). De GitHub-omgeving `productie` heeft jou als *required reviewer*.
+De Supabase GitHub-koppeling moet uit staan, anders komen migraties zonder akkoord op productie.
+
 ## Database en Edge Functions automatisch bijwerken
 
 Bij elke push naar `main` doet de workflow **Publiceren (database, functions en app)**:

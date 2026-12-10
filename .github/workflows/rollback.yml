@@ -1,8 +1,9 @@
 name: Rollback
 
 # Handmatig starten via Actions → Rollback → Run workflow.
-# Zet de rollback als nieuwe migratie (en/of oude Edge Functions) op main en start daarna "Publiceren",
-# die eerst een versleutelde back-up maakt en dan alles uitvoert.
+# Zet de rollback als nieuwe migratie (en/of oude Edge Functions) op main en start daarna "Publiceren".
+# Die voert de rollback eerst op beta uit en wacht dan op jouw akkoord voor productie
+# (daar wordt eerst een versleutelde back-up gemaakt).
 
 on:
   workflow_dispatch:
@@ -25,7 +26,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: deploy
+  group: rollback
   cancel-in-progress: false
 
 jobs:

@@ -1,10 +1,12 @@
-name: Publiceren (database, functions en app)
+name: Publiceren (beta, daarna productie)
 
 # Bij elke push naar main:
 #   1. testen en de app bouwen
-#   2. Supabase: versleutelde back-up, nieuwe migraties uitvoeren, Edge Functions deployen
-#   3. de app publiceren op GitHub Pages
-# Zonder de Supabase-geheimen wordt stap 2 overgeslagen en wordt alleen de app gepubliceerd.
+#   2. beta: Supabase-project recepkes-beta (wordt de eerste keer aangemaakt), migraties, Edge Functions
+#      en de app op https://beta.recepkes.nl (repo mrhaver/recepkes-beta)
+#   3. wachten op akkoord: de omgeving "productie" vraagt om goedkeuring (Review deployments)
+#   4. productie: versleutelde back-up, migraties, Edge Functions en de app op https://app.recepkes.nl
+# Komt er een nieuwe versie binnen terwijl een oudere nog op akkoord wacht, dan vervalt de oudere.
 
 on:
   push:
@@ -16,13 +18,12 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: deploy
-  cancel-in-progress: false
-
 env:
   SUPABASE_PROJECT_REF: pmgumfcxelormzlackpa
   SUPABASE_CLI_VERSION: 3.5.0
+  BETA_PROJECT_NAME: recepkes-beta
+  BETA_DOMAIN: beta.recepkes.nl
+  BETA_REPO: mrhaver/recepkes-beta
 
 jobs:
   build:
@@ -43,9 +44,181 @@ jobs:
         with:
           path: dist
 
-  supabase:
+  beta:
+    name: Beta (beta.recepkes.nl)
     needs: build
     runs-on: ubuntu-latest
+    concurrency:
+      group: beta
+      cancel-in-progress: false
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_BETA_DB_PASSWORD }}
+      ANTHROPIC_API_KEY_BETA: ${{ secrets.ANTHROPIC_API_KEY_BETA }}
+      BETA_PAGES_TOKEN: ${{ secrets.BETA_PAGES_TOKEN }}
+      SUPABASE_YES: '1'
+    steps:
+      - name: Geheimen controleren
+        run: |
+          missing=""
+          for v in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD ANTHROPIC_API_KEY_BETA BETA_PAGES_TOKEN; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Deze geheimen ontbreken (SUPABASE_DB_PASSWORD heet in GitHub SUPABASE_BETA_DB_PASSWORD):$missing"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - name: Beta-project opzoeken of aanmaken
+        id: project
+        run: |
+          set -euo pipefail
+          api() { curl -sS --fail-with-body -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" "$@"; }
+          A=https://api.supabase.com/v1
+          projects=$(api "$A/projects")
+          ref=$(jq -r --arg n "$BETA_PROJECT_NAME" '[.[] | select(.name == $n)][0].id // empty' <<<"$projects")
+          if [ -z "$ref" ]; then
+            org=$(jq -r --arg r "$SUPABASE_PROJECT_REF" '.[] | select(.id == $r) | (.organization_slug // .organization_id)' <<<"$projects")
+            region=$(jq -r --arg r "$SUPABASE_PROJECT_REF" '.[] | select(.id == $r) | .region' <<<"$projects")
+            echo "Nieuw project $BETA_PROJECT_NAME aanmaken in organisatie $org, regio $region"
+            body=$(jq -n --arg n "$BETA_PROJECT_NAME" --arg o "$org" --arg p "$SUPABASE_DB_PASSWORD" --arg r "$region" \
+              '{name: $n, organization_id: $o, organization_slug: $o, db_pass: $p, region: $r}')
+            ref=$(api -X POST "$A/projects" -d "$body" | jq -r .id)
+          fi
+          echo "Beta-project: $ref"
+          restored=false
+          for i in $(seq 90); do
+            status=$(api "$A/projects/$ref" | jq -r .status)
+            echo "Status: $status"
+            [ "$status" = ACTIVE_HEALTHY ] && break
+            if [ "$status" = INACTIVE ] && [ "$restored" = false ]; then
+              echo "::notice::Het beta-project was gepauzeerd (gratis projecten pauzeren na een week stilte); het wordt weer aangezet."
+              api -X POST "$A/projects/$ref/restore" > /dev/null
+              restored=true
+            fi
+            sleep 10
+          done
+          if [ "$status" != ACTIVE_HEALTHY ]; then
+            echo "::error::Het beta-project is na 15 minuten nog niet klaar (status $status). Probeer het later opnieuw."
+            exit 1
+          fi
+          key=$(api "$A/projects/$ref/api-keys" | jq -r '([.[] | select(.type == "publishable")][0].api_key) // ([.[] | select(.name == "anon")][0].api_key) // empty')
+          [ -n "$key" ] || { echo "::error::Geen publishable key gevonden voor het beta-project."; exit 1; }
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+
+      - name: Inloggen en geheimen instellen
+        env:
+          REF: ${{ steps.project.outputs.ref }}
+        run: |
+          set -euo pipefail
+          api() { curl -sS --fail-with-body -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" "$@"; }
+          A=https://api.supabase.com/v1
+          # Zelfde inlogregels als productie, maar met het beta-adres
+          prod=$(api "$A/projects/$SUPABASE_PROJECT_REF/config/auth")
+          body=$(jq --arg url "https://$BETA_DOMAIN" '
+            {site_url: $url, uri_allow_list: ($url + "/**")}
+            + with_entries(select(.key | IN("mailer_autoconfirm", "disable_signup", "external_email_enabled",
+                "password_min_length", "password_required_characters", "security_update_password_require_reauthentication")))
+            | with_entries(select(.value != null))' <<<"$prod")
+          echo "$body"
+          api -X PATCH "$A/projects/$REF/config/auth" -d "$body" > /dev/null
+          jq -n --arg v "$ANTHROPIC_API_KEY_BETA" '[{name: "ANTHROPIC_API_KEY", value: $v}]' \
+            | api -X POST "$A/projects/$REF/secrets" -d @- > /dev/null
+          echo "Inlogadres en ANTHROPIC_API_KEY ingesteld."
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+
+      - name: Migraties uitvoeren
+        env:
+          REF: ${{ steps.project.outputs.ref }}
+        run: |
+          supabase link --project-ref "$REF"
+          # Een vers project accepteert soms pas na een paar minuten verbindingen
+          for i in 1 2 3 4 5 6; do
+            supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --yes && exit 0
+            echo "Nog niet gelukt, over 30 seconden opnieuw ($i/6)"
+            sleep 30
+          done
+          exit 1
+
+      - name: Edge Functions deployen
+        run: supabase functions deploy --use-api --no-verify-jwt --yes
+
+      - name: Eerste gebruiker beheerder en Chef-kok maken
+        env:
+          REF: ${{ steps.project.outputs.ref }}
+        run: |
+          set -euo pipefail
+          # Alleen op beta: de eerste gebruiker wordt beheerder, en huishoudens van beheerders krijgen Chef-kok
+          sql="with eerste as (
+                 select id from auth.users where not exists (select 1 from app_admins) order by created_at limit 1),
+               nieuw as (insert into app_admins (user_id) select id from eerste returning user_id),
+               chef as (update households set plan = 'chef' where plan <> 'chef' and id in (
+                 select household_id from household_members
+                 where user_id in (select user_id from app_admins union select user_id from nieuw)) returning id)
+               select (select count(*) from nieuw) as nieuwe_beheerders, (select count(*) from chef) as huishoudens_naar_chef"
+          jq -n --arg q "$sql" '{query: $q}' | curl -sS --fail-with-body \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+            -X POST "https://api.supabase.com/v1/projects/$REF/database/query" -d @-
+          echo
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: App bouwen voor beta
+        run: npm run build
+        env:
+          VITE_BASE: ./
+          VITE_OMGEVING: beta
+          VITE_SUPABASE_URL: https://${{ steps.project.outputs.ref }}.supabase.co
+          VITE_SUPABASE_ANON_KEY: ${{ steps.project.outputs.key }}
+
+      - name: App publiceren op beta.recepkes.nl
+        run: |
+          set -euo pipefail
+          cd dist
+          grep -rl 'app\.recepkes\.nl' --include='*.html' . | xargs -r sed -i "s/app\.recepkes\.nl/$BETA_DOMAIN/g"
+          echo "$BETA_DOMAIN" > CNAME
+          touch .nojekyll
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Beta ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${BETA_PAGES_TOKEN}@github.com/${BETA_REPO}.git" gh-pages
+          # GitHub Pages aanzetten als dat nog niet zo is (lukt alleen als het token daar rechten voor heeft)
+          export GH_TOKEN="$BETA_PAGES_TOKEN"
+          if ! gh api "repos/$BETA_REPO/pages" > /dev/null 2>&1; then
+            gh api -X POST "repos/$BETA_REPO/pages" -f 'source[branch]=gh-pages' -f 'source[path]=/' > /dev/null 2>&1 \
+              || echo "::warning::Zet in ${BETA_REPO} → Settings → Pages de bron op branch gh-pages en het domein op $BETA_DOMAIN."
+          fi
+          echo "Gepubliceerd naar ${BETA_REPO} (branch gh-pages): https://$BETA_DOMAIN"
+
+  goedkeuring:
+    name: Akkoord voor productie
+    needs: beta
+    runs-on: ubuntu-latest
+    # De omgeving "productie" vraagt om goedkeuring. Een nieuwere versie vervangt een oudere die nog wacht.
+    environment: productie
+    concurrency:
+      group: productie-goedkeuring
+      cancel-in-progress: true
+    steps:
+      - run: echo "Akkoord voor productie van ${GITHUB_SHA::7}, deze versie draait al op https://$BETA_DOMAIN"
+
+  supabase:
+    name: Productie (database en functions)
+    needs: [build, goedkeuring]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: productie
+      cancel-in-progress: false
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
@@ -126,8 +299,12 @@ jobs:
         run: supabase functions deploy --use-api --no-verify-jwt --yes
 
   deploy:
+    name: Productie (app.recepkes.nl)
     needs: [build, supabase]
     runs-on: ubuntu-latest
+    concurrency:
+      group: productie-app
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

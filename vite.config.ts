@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 // Op GitHub Pages draait de app onder /<repo-naam>/. Lokaal onder /.
 const base = process.env.VITE_BASE ?? '/';
+const beta = process.env.VITE_OMGEVING === 'beta';
 
 export default defineConfig({
   base,
@@ -14,11 +15,11 @@ export default defineConfig({
       injectRegister: false, // registratie gebeurt in src/main.tsx
       includeAssets: ['icon.svg', 'apple-touch-icon.png', 'icon-maskable-512.png'],
       manifest: {
-        name: 'Recepkes',
-        short_name: 'Recepkes',
+        name: beta ? 'Recepkes beta' : 'Recepkes',
+        short_name: beta ? 'Recepkes β' : 'Recepkes',
         description: 'Recepten, boodschappen en weekmenu voor het huishouden',
         lang: 'nl',
-        theme_color: '#2f6b4f',
+        theme_color: beta ? '#b4561d' : '#2f6b4f',
         background_color: '#faf7f2',
         display: 'standalone',
         start_url: '.',
