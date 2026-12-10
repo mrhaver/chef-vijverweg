@@ -34,8 +34,8 @@ Werkt als "app" op je beginscherm (PWA) en wordt gratis gehost op GitHub Pages, 
 
 1. Zet de Project URL en de **publishable key** in `.env.production` (de *secret key* nooit!).
 2. Repo → **Settings → Pages** → bij *Source* kies **GitHub Actions**.
-3. Ga naar **Actions** → *Publiceren (database, functions en app)* → **Run workflow** (daarna gebeurt dit vanzelf bij elke wijziging).
-4. De app staat op **https://app.recepkes.nl** (eigen domein, zie hieronder) en ook nog op `https://mrhaver.github.io/chef-vijverweg/`, dat doorstuurt naar het eigen domein.
+3. Ga naar **Actions** → *Publiceren (beta, daarna productie)* → **Run workflow** (daarna gebeurt dit vanzelf bij elke wijziging).
+4. De app staat op **https://app.recepkes.nl** (eigen domein, zie hieronder) en ook nog op `https://mrhaver.github.io/recepkes/`, dat doorstuurt naar het eigen domein.
 
 **Eigen domein:** de app gebruikt relatieve paden (`VITE_BASE=./`), dus dezelfde build werkt op beide adressen.
 DNS bij de registrar: een CNAME `app` → `mrhaver.github.io`.
@@ -63,11 +63,7 @@ De functies `recipe-from-photo` (foto's) en `recipe-from-url` (links naar websit
 
 De function haalt de pagina zelf op, controleert de link (geen rare adressen, IP-adressen of andere poorten) en leest bij de meeste receptensites de receptgegevens (schema.org) uit. Bij Instagram wordt het onderschrift van een openbaar bericht gelezen. Kosten: ongeveer € 0,001 tot € 0,003 per link.
 
-Elk huishouden heeft een abonnement (`households.plan`): `gratis` = 5 AI-foto's en 20 AI-links per dag, `onbeperkt` = geen limiet. Is de limiet op, dan valt de app terug op de tekstherkenning op de telefoon (foto's) of op de receptgegevens van de website zelf (links). Een huishouden onbeperkt maken:
-
-```sql
-update households set plan = 'onbeperkt' where name = 'Vijverweg 10';
-```
+Elk huishouden heeft een abonnement (`households.plan`): `afwasser` (geen chat), `hulpkok` en `chef` (Chef-kok, onbeperkt); de limieten staan in de tabel `plans`. Is de limiet op, dan valt de app terug op de tekstherkenning op de telefoon (foto's) of op de receptgegevens van de website zelf (links). Een abonnement wijzigen doe je als beheerder in de app onder **Meer → Beheer → Huishoudens**.
 
 Leden kunnen hun eigen abonnement niet wijzigen. Voor een betaald abonnement later: voeg een rij toe aan `plans` en zet `plan`/`plan_until` vanuit een betaal-webhook (bv. Stripe) met de service role.
 
@@ -93,7 +89,7 @@ De Supabase GitHub-koppeling moet uit staan, anders komen migraties zonder akkoo
 
 ## Database en Edge Functions automatisch bijwerken
 
-Bij elke push naar `main` doet de workflow **Publiceren (database, functions en app)**:
+Bij elke push naar `main` doet de workflow **Publiceren (beta, daarna productie)**:
 
 1. testen en de app bouwen;
 2. alleen als er nieuwe migraties zijn: een **versleutelde back-up** van de database maken (30 dagen bewaard bij de run) en daarna de migraties uit [`supabase/migrations`](supabase/migrations) uitvoeren;

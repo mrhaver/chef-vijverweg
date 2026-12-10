@@ -1,7 +1,7 @@
-# Recepkes (repo chef-vijverweg)
+# Recepkes (repo mrhaver/recepkes)
 
 Mobiele PWA voor recepten, weekmenu en boodschappen per huishouden, met AI-hulp "Chefke".
-Antwoord de gebruiker in het **Nederlands**. Projectnamen blijven `chef-vijverweg`.
+Antwoord de gebruiker in het **Nederlands**.
 
 ## Uitrollen
 - Push naar `main` = uitrollen: eerst **beta** (https://beta-app.recepkes.nl, Supabase-project `recepkes-beta`),

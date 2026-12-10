@@ -38,7 +38,7 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
-          # Relatieve paden: dezelfde build werkt op mrhaver.github.io/chef-vijverweg/ en op recepkes.nl/
+          # Relatieve paden: dezelfde build werkt op mrhaver.github.io/recepkes/ en op app.recepkes.nl/
           VITE_BASE: ./
       - uses: actions/upload-pages-artifact@v3
         with:

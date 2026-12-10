@@ -1,4 +1,4 @@
-/** Basisadres van de app, bv. https://app.recepkes.nl/ of https://mrhaver.github.io/chef-vijverweg/ */
+/** Basisadres van de app, bv. https://app.recepkes.nl/ of https://beta-app.recepkes.nl/ */
 export function appRoot(): string {
   return location.origin + location.pathname.replace(/[^/]*$/, '');
 }
