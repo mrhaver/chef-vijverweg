@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import { pendingInvite } from '../lib/invite';
 import { t } from '../i18n';
+import { InstallButton } from '../components/Install';
 
 export default function Login() {
   const invited = pendingInvite();
@@ -30,6 +31,9 @@ export default function Login() {
         <img src="icon.svg" alt="" width={88} height={88} />
         <h1>Recepkes</h1>
         <p className="muted">{t('Al je recepkes bij elkaar: met boodschappenlijst en weekmenu voor het hele huis.')}</p>
+      </div>
+      <div className="install-login">
+        <InstallButton className="full" />
       </div>
       {invited && <p className="notice">{t('Je bent uitgenodigd voor een huishouden! Maak een account aan (of log in), dan sluit je daarna meteen aan.')}</p>}
       <form className="card stack" onSubmit={submit}>

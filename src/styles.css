@@ -537,6 +537,40 @@ select.inline-select { width: auto; }
   background: #b4561d; color: #fff; font: 700 0.65rem/1 system-ui, sans-serif; letter-spacing: 0.08em;
   padding: calc(env(safe-area-inset-top) + 3px) 8px 3px; border-bottom-left-radius: 6px;
 }
+/* Op mobiel: ronde pil rechtsboven, uitgelijnd met de pagina, scrolt mee weg */
+@media (max-width: 599px) {
+  .beta .page { padding-top: calc(env(safe-area-inset-top) + 34px); }
+  .beta-badge {
+    position: absolute; top: calc(env(safe-area-inset-top) + 8px); right: 16px;
+    padding: 4px 10px; border-radius: 999px; box-shadow: 0 2px 6px rgba(180, 86, 29, 0.3);
+  }
+}
+
+/* Op je beginscherm zetten */
+.install-login { margin: 0 0 14px; }
+.install-login .full { margin-top: 0; }
+.install-banner {
+  display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 10px 12px; margin: calc(env(safe-area-inset-top) + 12px) 16px 0;
+  max-width: 608px; padding: 10px 12px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+}
+@media (min-width: 640px) { .install-banner { margin-left: auto; margin-right: auto; } }
+.beta .install-banner { margin-top: calc(env(safe-area-inset-top) + 34px); }
+.install-banner img { border-radius: 10px; flex: none; }
+.install-banner .grow { display: flex; flex-direction: column; min-width: 0; }
+.install-banner-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
+.install-banner-actions .primary { flex: 1; }
+.install-banner + .page { padding-top: 12px; }
+.small-btn { min-height: 36px; padding: 6px 12px; font-size: 0.9rem; }
+.sheet-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(30, 25, 20, 0.4); display: flex; align-items: flex-end; justify-content: center; animation: fade-in 0.2s ease-out; }
+.sheet {
+  width: 100%; max-width: 520px; background: var(--bg); border-radius: 22px 22px 0 0;
+  padding: 18px 18px calc(env(safe-area-inset-bottom) + 18px); display: flex; flex-direction: column; gap: 12px;
+  animation: sheet-up 0.28s var(--ease-out) both;
+}
+.sheet h2 { margin: 0; }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+.install-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; line-height: 1.45; }
+.inline-icon { vertical-align: -3px; margin-left: 4px; color: var(--green); }
 .tabbar a { border-radius: 999px; margin: 6px 2px; height: calc(var(--tabbar-h) - 12px); }
 .tabbar a svg { width: 26px; height: 26px; margin-bottom: 0; }
 .tabbar a.active { background: rgba(47, 107, 79, 0.13); }

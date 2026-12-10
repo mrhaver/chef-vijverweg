@@ -5,10 +5,12 @@ import { AuthProvider } from './lib/auth';
 import App from './App';
 import { registerSW } from 'virtual:pwa-register';
 import './styles.css';
+import './lib/install'; // vangt het installatie-event van de browser vroeg op
 
 // Beta-omgeving herkenbaar maken (zie deploy.yml: VITE_OMGEVING=beta)
 if (import.meta.env.VITE_OMGEVING === 'beta') {
   document.title = 'Recepkes beta';
+  document.documentElement.classList.add('beta');
   const badge = document.createElement('div');
   badge.className = 'beta-badge';
   badge.textContent = 'BETA';

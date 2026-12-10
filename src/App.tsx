@@ -1,4 +1,5 @@
 import { LoadingScreen } from './components/Loading';
+import { InstallBanner } from './components/Install';
 import { useEffect, useRef } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Menu } from 'lucide-react';
@@ -83,6 +84,7 @@ function Shell() {
   return (
     <div className="shell">
       <div className={`content ${transition}`} key={pathname}>
+        {pathname === '/chef' && <InstallBanner />}
         <Routes>
           <Route path="/" element={<Navigate to="/chef" replace />} />
           <Route path="/chef" element={<Chef />} />
