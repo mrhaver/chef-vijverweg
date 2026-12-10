@@ -5,6 +5,7 @@ import { useAsync } from '../lib/useAsync';
 import { BOODSCHAP_URL, createLinkToken, listLinkTokens, revokeLinkToken } from '../lib/koppelingen';
 import { GroupedListSkeleton } from '../components/Loading';
 import { t } from '../i18n';
+import { isIOS } from '../lib/install';
 
 function CopyField({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
@@ -67,7 +68,8 @@ export default function Koppelingen() {
         <p className="muted">
           {t('Zeg "Hé Siri, zet op Recepkes" en noem wat je nodig hebt, bijvoorbeeld "twee kilo patatten en melk". Het komt meteen op de boodschappenlijst van je huishouden.')}
         </p>
-        {!newCode && (
+        {!isIOS() && <p className="muted small">{t('Een koppelcode maken kan alleen op je iPhone. Open Recepkes daar onder Meer → Koppelingen.')}</p>}
+        {!newCode && isIOS() && (
           <form className="stack" onSubmit={create}>
             <label className="field">
               <span className="field-label">{t('Naam van de koppeling')}</span>

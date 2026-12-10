@@ -74,8 +74,6 @@ export const brabants: Record<string, string> = {
   '(jij)': '(gij)',
   'Ingelogd als {name} ({email})': 'Ingelogd as {name} ({email})',
   'Op je beginscherm zetten': 'Op oew beginscherm zetten',
-  'iPhone: open in Safari → deelknop → "Zet op beginscherm". Android: Chrome-menu (⋮) → "App installeren".':
-    'iPhone: open in Safari → deelknop → "Zet op beginscherm". Android: Chrome-menu (⋮) → "App installeren".',
   'Uitnodiging voor Recepkes': 'Uitnodiging voor Recepkes',
   'Uitnodiging gekopieerd': 'Uitnodiging gekopieerd',
   'Doe mee met ons huishouden "{name}" in Recepkes! Dan delen we recepten, de boodschappenlijst en het weekmenu. Je code is {code}.':
@@ -345,7 +343,6 @@ export const brabants: Record<string, string> = {
   'Zet op je beginscherm': 'Zet ’m op oew beginscherm',
   'Sluiten': 'Sluiten',
   'Je zit nu in de browser van een andere app (bv. Instagram). Daar lukt het niet.': 'Ge zit nu in de browser van nen andere app (bv. Instagram). Daar lukt da nie.',
-  'Tik op de drie puntjes en kies "Openen in browser" (Safari of Chrome).': 'Tikt op de drie puntjes en kiest "Openen in browser" (Safari of Chrome).',
   'Tik daar op "Zet op je beginscherm".': 'Tikt daar op "Zet ’m op oew beginscherm".',
   'Tik onderin (of bovenin) op het deel-icoon': 'Tikt onderin (of bovenin) op ’t deel-icoontje',
   'Scroll omlaag en kies "Zet op beginscherm"': 'Scrollt omlaag en kiest "Zet op beginscherm"',
@@ -388,6 +385,17 @@ export const brabants: Record<string, string> = {
   'Laatst gebruikt {date}': 'Lest gebruikt {date}',
   'Nog niet gebruikt': 'Nog nie gebruikt',
   'Intrekken': 'Intrekken',
+  // Per apparaat
+  'Installeer als app': 'Installeer as app',
+  'Als app installeren': 'As app installeren',
+  'Tik op de drie puntjes en kies "Openen in Safari".': 'Tik op de drie puntjes en kies "Openen in Safari".',
+  'Tik op de drie puntjes en kies "Openen in Chrome".': 'Tik op de drie puntjes en kies "Openen in Chrome".',
+  'Open Recepkes in Safari, tik op de deelknop en kies "Zet op beginscherm".': 'Open Recepkes in Safari, tik op de deelknop en kies "Zet op beginscherm".',
+  'Open het Chrome-menu (⋮) en kies "App installeren".': 'Open het Chrome-menu (⋮) en kies "App installeren".',
+  'Chrome of Edge: klik op het installeer-icoon rechts in de adresbalk. Safari op de Mac: Archief → "Voeg toe aan Dock".':
+    'Chrome of Edge: klik op het installeer-icoontje rechts in de adresbalk. Safari op de Mac: Archief → "Voeg toe aan Dock".',
+  'Een koppelcode maken kan alleen op je iPhone. Open Recepkes daar onder Meer → Koppelingen.':
+    'Een koppelcode maken kan alleen op oew iPhone. Open Recepkes daar onder Meer → Koppelingen.',
   // Gedeeld recept openen in de app (iPhone)
   'Staat Recepkes op je beginscherm?': 'Staat Recepkes op oew beginscherm?',
   'Link gekopieerd. Open nu Recepkes op je beginscherm en plak de link bij Chefke.':

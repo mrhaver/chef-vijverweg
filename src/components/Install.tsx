@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { EllipsisVertical, Share, Smartphone, SquarePlus, X } from 'lucide-react';
-import { installSnoozed, snoozeInstall, useInstall, type InstallHow } from '../lib/install';
+import { installSnoozed, isIOS, platform, snoozeInstall, useInstall, type InstallHow } from '../lib/install';
 import { t } from '../i18n';
 
 /** Knop "Zet op je beginscherm": installeert direct (Android) of legt uit hoe het moet (iPhone). */
@@ -18,7 +18,7 @@ export function InstallButton({ className = 'primary', onDone }: { className?: s
           setHelp(how);
         }}
       >
-        <Smartphone size={18} /> {t('Zet op je beginscherm')}
+        <Smartphone size={18} /> {platform() === 'desktop' ? t('Installeer als app') : t('Zet op je beginscherm')}
       </button>
       {help && <InstallHelp how={help} onClose={() => setHelp(null)} />}
     </>
@@ -36,7 +36,7 @@ function InstallHelp({ how, onClose }: { how: InstallHow; onClose: () => void })
         {how === 'inapp' ? (
           <ol className="install-steps">
             <li>{t('Je zit nu in de browser van een andere app (bv. Instagram). Daar lukt het niet.')}</li>
-            <li>{t('Tik op de drie puntjes en kies "Openen in browser" (Safari of Chrome).')}</li>
+            <li>{isIOS() ? t('Tik op de drie puntjes en kies "Openen in Safari".') : t('Tik op de drie puntjes en kies "Openen in Chrome".')}</li>
             <li>{t('Tik daar op "Zet op je beginscherm".')}</li>
           </ol>
         ) : how === 'ios' ? (

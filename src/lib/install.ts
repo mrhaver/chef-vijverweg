@@ -27,7 +27,12 @@ export const isStandalone = () =>
 export const isIOS = () => /iphone|ipad|ipod/i.test(ua()) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 /** Ingebouwde browser van bv. Instagram of Facebook: daar kun je niets op je beginscherm zetten */
 export const isInAppBrowser = () => /Instagram|FBAN|FBAV|FB_IAB|Line\//i.test(ua());
-export const isMobile = () => isIOS() || /android/i.test(ua());
+export const isAndroid = () => /android/i.test(ua());
+export const isMobile = () => isIOS() || isAndroid();
+
+/** Waar draait de app? Teksten en functies die maar op één soort apparaat werken, tonen we alleen daar. */
+export type Platform = 'ios' | 'android' | 'desktop';
+export const platform = (): Platform => (isIOS() ? 'ios' : isAndroid() ? 'android' : 'desktop');
 
 export type InstallHow = 'prompt' | 'ios' | 'android' | 'inapp';
 

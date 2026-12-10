@@ -9,12 +9,15 @@ import { getAiQuota } from '../lib/api';
 import { inviteUrl } from '../lib/links';
 import type { Member } from '../lib/types';
 import { getLang, LANGUAGES, setLang, t, type Lang } from '../i18n';
+import { isStandalone, platform } from '../lib/install';
+import { InstallButton } from '../components/Install';
 
 export default function Settings() {
   const { household, session, displayName } = useAuth();
   const { isAdmin } = useCatalog();
   const { data: quota } = useAsync(getAiQuota);
   const nav = useNav();
+  const device = platform();
   const inNav = (id: string) => nav.some((n) => n.id === id);
   const toggleNav = (id: (typeof NAV_ITEMS)[number]['id']) =>
     setNav(inNav(id) ? nav.map((n) => n.id).filter((x) => x !== id) : [...nav.map((n) => n.id), id]);
@@ -70,16 +73,18 @@ export default function Settings() {
           ))}
         </ul>
       </section>
-      <section>
-        <ul className="list">
-          <li>
-            <Link className="list-link" to="/koppelingen">
-              <span className="row"><Mic size={20} /> {t('Koppelingen (Siri)')}</span>
-              <ChevronRight size={18} className="muted" />
-            </Link>
-          </li>
-        </ul>
-      </section>
+      {device === 'ios' && (
+        <section>
+          <ul className="list">
+            <li>
+              <Link className="list-link" to="/koppelingen">
+                <span className="row"><Mic size={20} /> {t('Koppelingen (Siri)')}</span>
+                <ChevronRight size={18} className="muted" />
+              </Link>
+            </li>
+          </ul>
+        </section>
+      )}
       <section className="card stack">
         <label className="field">
           <span className="field-label row"><Languages size={18} /> {t('Taal')}</span>
@@ -115,12 +120,19 @@ export default function Settings() {
         </p>
         <button onClick={() => supabase.auth.signOut()}><LogOut size={18} /> {t('Uitloggen')}</button>
       </section>
-      <section className="card">
-        <h3>{t('Op je beginscherm zetten')}</h3>
-        <p className="muted">
-          {t('iPhone: open in Safari → deelknop → "Zet op beginscherm". Android: Chrome-menu (⋮) → "App installeren".')}
-        </p>
-      </section>
+      {!isStandalone() && (
+        <section className="card stack">
+          <h3>{device === 'desktop' ? t('Als app installeren') : t('Op je beginscherm zetten')}</h3>
+          <p className="muted">
+            {device === 'ios'
+              ? t('Open Recepkes in Safari, tik op de deelknop en kies "Zet op beginscherm".')
+              : device === 'android'
+                ? t('Open het Chrome-menu (⋮) en kies "App installeren".')
+                : t('Chrome of Edge: klik op het installeer-icoon rechts in de adresbalk. Safari op de Mac: Archief → "Voeg toe aan Dock".')}
+          </p>
+          <InstallButton />
+        </section>
+      )}
     </main>
   );
 }
