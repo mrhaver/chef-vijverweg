@@ -56,10 +56,10 @@ export default function Settings() {
       )}
       <section className="card stack">
         <h2>{t('Huishouden: {name}', { name: household!.name })}</h2>
-        <p>
-          {t('Uitnodigingscode')}: <strong className="code">{household!.invite_code}</strong>
-        </p>
-        {quota && <p>{t('Abonnement')}: <strong>{quota.plan_name}</strong></p>}
+        <div className="info-rows">
+          <p>{t('Uitnodigingscode')}: <strong className="code">{household!.invite_code}</strong></p>
+          {quota && <p>{t('Abonnement')}: <strong>{quota.plan_name}</strong></p>}
+        </div>
         <button onClick={shareInvite}><UserPlus size={18} /> {t('Iemand uitnodigen')}</button>
         <h3>{t('Leden')}</h3>
         <ul className="plain">

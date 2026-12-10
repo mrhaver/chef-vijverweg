@@ -36,6 +36,8 @@ a { color: var(--green); }
 .shell .content { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px); }
 
 .stack { display: flex; flex-direction: column; gap: 12px; }
+.info-rows { display: flex; flex-direction: column; gap: 4px; }
+.info-rows p { margin: 0; }
 .row { display: flex; gap: 8px; align-items: center; }
 .row.top { align-items: flex-start; }
 .row.between { justify-content: space-between; }
