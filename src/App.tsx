@@ -21,7 +21,7 @@ export default function App() {
   if (!isConfigured) {
     return (
       <main className="page center">
-        <h1>Chef Vijverweg</h1>
+        <h1>Recepkes</h1>
         <p>Supabase is nog niet ingesteld. Zie de README voor de stappen (VITE_SUPABASE_URL en VITE_SUPABASE_ANON_KEY).</p>
       </main>
     );

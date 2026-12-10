@@ -1,4 +1,6 @@
-# 👨‍🍳 Chef Vijverweg
+# Recepkes
+
+<img src="public/icon.svg" width="96" alt="">
 
 Een web-app voor je telefoon om recepten te verzamelen en samen met je huishouden te gebruiken.
 Werkt als "app" op je beginscherm (PWA) en wordt gratis gehost op GitHub Pages, met

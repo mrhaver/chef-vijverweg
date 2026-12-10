@@ -13,7 +13,7 @@ export default function Settings() {
   });
 
   async function shareInvite() {
-    const text = `Doe mee met ons huishouden "${household!.name}" in Chef Vijverweg! Maak een account aan op ${location.href.split('#')[0]} en gebruik code: ${household!.invite_code}`;
+    const text = `Doe mee met ons huishouden "${household!.name}" in Recepkes! Maak een account aan op ${location.href.split('#')[0]} en gebruik code: ${household!.invite_code}`;
     if (navigator.share) await navigator.share({ text }).catch(() => {});
     else {
       await navigator.clipboard.writeText(text);

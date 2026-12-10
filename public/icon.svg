@@ -1,6 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#2f6b4f"/>
-  <path d="M166 250c-38 0-66-30-66-66s30-66 66-66c10 0 19 2 27 6 14-30 44-50 79-50s65 20 79 50c8-4 17-6 27-6 36 0 66 30 66 66s-28 66-66 66v90H166z" fill="#faf7f2"/>
-  <rect x="166" y="360" width="212" height="46" rx="12" fill="#faf7f2"/>
-  <path d="M90 440c40-20 90-20 130 0s90 20 130 0 90-20 130 0" stroke="#9fd3b8" stroke-width="18" fill="none" stroke-linecap="round"/>
+  <defs><clipPath id="c"><rect width="512" height="512" rx="112"/></clipPath></defs>
+  <g clip-path="url(#c)">
+    <rect width="512" height="512" fill="#2f6b4f"/>
+    <rect x="0" y="352" width="64" height="64" fill="#c8102e"/><rect x="64" y="352" width="64" height="64" fill="#faf7f2"/><rect x="128" y="352" width="64" height="64" fill="#c8102e"/><rect x="192" y="352" width="64" height="64" fill="#faf7f2"/><rect x="256" y="352" width="64" height="64" fill="#c8102e"/><rect x="320" y="352" width="64" height="64" fill="#faf7f2"/><rect x="384" y="352" width="64" height="64" fill="#c8102e"/><rect x="448" y="352" width="64" height="64" fill="#faf7f2"/><rect x="0" y="416" width="64" height="64" fill="#faf7f2"/><rect x="64" y="416" width="64" height="64" fill="#c8102e"/><rect x="128" y="416" width="64" height="64" fill="#faf7f2"/><rect x="192" y="416" width="64" height="64" fill="#c8102e"/><rect x="256" y="416" width="64" height="64" fill="#faf7f2"/><rect x="320" y="416" width="64" height="64" fill="#c8102e"/><rect x="384" y="416" width="64" height="64" fill="#faf7f2"/><rect x="448" y="416" width="64" height="64" fill="#c8102e"/><rect x="0" y="480" width="64" height="64" fill="#c8102e"/><rect x="64" y="480" width="64" height="64" fill="#faf7f2"/><rect x="128" y="480" width="64" height="64" fill="#c8102e"/><rect x="192" y="480" width="64" height="64" fill="#faf7f2"/><rect x="256" y="480" width="64" height="64" fill="#c8102e"/><rect x="320" y="480" width="64" height="64" fill="#faf7f2"/><rect x="384" y="480" width="64" height="64" fill="#c8102e"/><rect x="448" y="480" width="64" height="64" fill="#faf7f2"/>
+    <rect y="352" width="512" height="6" fill="#000" opacity=".12"/>
+    
+    <g transform="translate(256 256) scale(1.0) translate(-256 -256)">
+      <!-- damp -->
+      <g fill="none" stroke="#bfe3cf" stroke-width="16" stroke-linecap="round">
+        <path d="M196 150c-18-22 18-38 0-62"/>
+        <path d="M256 140c-18-22 18-38 0-62"/>
+        <path d="M316 150c-18-22 18-38 0-62"/>
+      </g>
+      <!-- schaduw van de pan op het kleed -->
+      <ellipse cx="256" cy="380" rx="150" ry="16" fill="#000" opacity=".18"/>
+      <!-- handvatten -->
+      <rect x="84" y="222" width="72" height="28" rx="14" fill="#faf7f2"/>
+      <rect x="356" y="222" width="72" height="28" rx="14" fill="#faf7f2"/>
+      <!-- pan -->
+      <path d="M128 206h256v104c0 40-32 68-72 68H200c-40 0-72-28-72-68z" fill="#faf7f2"/>
+      <!-- rode band om de pan -->
+      <rect x="128" y="246" width="256" height="24" fill="#c8102e"/>
+      <!-- deksel -->
+      <rect x="112" y="186" width="288" height="28" rx="14" fill="#faf7f2"/>
+      <rect x="230" y="166" width="52" height="24" rx="10" fill="#faf7f2"/>
+    </g>
+  </g>
 </svg>

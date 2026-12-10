@@ -25,8 +25,8 @@ export default function Login() {
     <main className="page narrow">
       <div className="hero">
         <img src="icon.svg" alt="" width={88} height={88} />
-        <h1>Chef Vijverweg</h1>
-        <p className="muted">Recepten, boodschappen en weekmenu voor het hele huis.</p>
+        <h1>Recepkes</h1>
+        <p className="muted">Al je recepkes bij elkaar: met boodschappenlijst en weekmenu voor het hele huis.</p>
       </div>
       <form className="card stack" onSubmit={submit}>
         <label>

@@ -20,7 +20,7 @@ export default function SharedRecipe() {
     return (
       <main className="page center">
         <p>Dit recept is niet (meer) gedeeld.</p>
-        <Link to="/">Naar Chef Vijverweg</Link>
+        <Link to="/">Naar Recepkes</Link>
       </main>
     );
 
@@ -38,7 +38,7 @@ export default function SharedRecipe() {
 
   return (
     <main className="page">
-      <p className="muted small">Gedeeld via Chef Vijverweg</p>
+      <p className="muted small">Gedeeld via Recepkes</p>
       {recipe.image_url && <img className="hero-img" src={recipe.image_url} alt="" />}
       <h1>{recipe.title}</h1>
       {recipe.description && <p>{recipe.description}</p>}
