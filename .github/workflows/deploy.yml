@@ -85,7 +85,11 @@ jobs:
             echo "Nieuw project $BETA_PROJECT_NAME aanmaken in organisatie $org, regio $region"
             body=$(jq -n --arg n "$BETA_PROJECT_NAME" --arg o "$org" --arg p "$SUPABASE_DB_PASSWORD" --arg r "$region" \
               '{name: $n, organization_id: $o, organization_slug: $o, db_pass: $p, region: $r}')
-            ref=$(api -X POST "$A/projects" -d "$body" | jq -r .id)
+            if ! created=$(api -X POST "$A/projects" -d "$body"); then
+              echo "::error::Supabase weigert het project aan te maken: $created"
+              exit 1
+            fi
+            ref=$(jq -r .id <<<"$created")
           fi
           echo "Beta-project: $ref"
           restored=false
