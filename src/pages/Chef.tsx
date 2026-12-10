@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CalendarPlus, Check, ChefHat, Flag, RotateCcw, Send, ShoppingCart, Utensils } from 'lucide-react';
+import { CalendarPlus, Camera, Check, ChefHat, Flag, RotateCcw, Send, ShoppingCart, Utensils } from 'lucide-react';
 import { useAuth, useHouseholdId } from '../lib/auth';
 import { addMeal, addShoppingItem, getAiQuota, listShopping, type AiQuota } from '../lib/api';
 import { loadChat, pagePath, reportChat, saveChat, sendChat, type ChatAction, type ChatMessage, type ChatRecipe } from '../lib/chat';
 import type { RecipeDraft } from '../import';
+import { photoImporter } from '../import/photo';
+import { urlImporter } from '../import/url';
 import { plural, t } from '../i18n';
 
 const newId = () => Math.random().toString(36).slice(2);
+
+/** Eerste link in een bericht, bv. een Instagram-post of receptensite */
+const findUrl = (text: string) => text.match(/https?:\/\/[^\s<>"]+/i)?.[0] ?? text.match(/\b(?:www\.)?instagram\.com\/[^\s<>"]+/i)?.[0] ?? null;
 
 /** Startscherm: vraag Chef(ke) wat je wilt doen. */
 export default function Chef() {
@@ -17,7 +22,10 @@ export default function Chef() {
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [quota, setQuota] = useState<AiQuota | null>(null);
+  const limitReached = quota?.chat_limit != null && quota.chat_remaining === 0;
+  const [progress, setProgress] = useState<string | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     getAiQuota().then(setQuota);
@@ -34,9 +42,34 @@ export default function Chef() {
     t('Geef me een idee voor iets nieuws'),
   ];
 
+  /** Recept inlezen van een foto of link en als kaartje in de chat zetten. */
+  async function importRecipe(userText: string, run: (onProgress: (f: number, label: string) => void) => Promise<RecipeDraft>) {
+    setMessages((m) => [...m, { id: newId(), role: 'user', text: userText }]);
+    setInput('');
+    setBusy(true);
+    try {
+      const draft = await run((_f, label) => setProgress(label));
+      setMessages((m) => [...m, {
+        id: newId(),
+        role: 'assistant',
+        text: t('Ik heb het recept "{title}" ingelezen. Kijk het even na en sla het op.', { title: draft.title || t('zonder naam') }),
+        actions: [{ type: 'draft', draft }],
+      }]);
+      getAiQuota().then((q) => q && setQuota(q));
+    } catch (e) {
+      setMessages((m) => [...m, { id: newId(), role: 'assistant', text: (e as Error).message, error: true }]);
+    } finally {
+      setBusy(false);
+      setProgress(null);
+    }
+  }
+
   async function send(text: string) {
     const msg = text.trim();
     if (!msg || busy) return;
+    const url = findUrl(msg);
+    if (url) return importRecipe(msg, (onProgress) => urlImporter.run(url, onProgress));
+    if (limitReached) return;
     const next: ChatMessage[] = [...messages, { id: newId(), role: 'user', text: msg }];
     setMessages(next);
     setInput('');
@@ -50,6 +83,16 @@ export default function Chef() {
     } finally {
       setBusy(false);
     }
+  }
+
+  function onPhotos(list: FileList | null) {
+    const files = Array.from(list ?? []).slice(0, 4);
+    if (fileInput.current) fileInput.current.value = '';
+    if (!files.length || busy) return;
+    importRecipe(
+      plural(files.length, '📷 {n} foto van een recept', '📷 {n} foto’s van een recept'),
+      (onProgress) => photoImporter.run(files, onProgress),
+    );
   }
 
   function markDone(id: string, index: number) {
@@ -73,7 +116,6 @@ export default function Chef() {
     send(input);
   }
 
-  const limitReached = quota?.chat_limit != null && quota.chat_remaining === 0;
 
   if (quota?.chat_limit === 0) {
     return (
@@ -110,6 +152,7 @@ export default function Chef() {
         <div className="bubble assistant">
           {displayName ? t('Hoi {name}! Wat wil je doen?', { name: displayName }) : t('Hoi! Wat wil je doen?')}
           <div className="muted small">{t('Ik kan je helpen met recepten toevoegen, een weekmenu maken, ideeën en de boodschappenlijst.')}</div>
+          <div className="muted small">{t('Stuur me een foto of link (bv. Instagram) van een recept, dan zet ik het voor je klaar.')}</div>
         </div>
         {messages.length === 0 && (
           <div className="chips">
@@ -131,36 +174,54 @@ export default function Chef() {
             )}
           </div>
         ))}
-        {busy && <div className="bubble assistant typing">{t('Chef denkt na…')}</div>}
-        <div ref={bottom} />
+        {busy && <div className="bubble assistant typing">{progress ?? t('Chef denkt na…')}</div>}
+        <div ref={bottom} className="chat-end" />
       </div>
 
-      <form className="chat-input row" onSubmit={onSubmit}>
-        <textarea
-          className="grow"
-          rows={1}
-          value={input}
-          maxLength={2000}
-          placeholder={limitReached ? t('Daglimiet bereikt, morgen weer!') : t('Vraag het aan Chef…')}
-          disabled={limitReached}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              send(input);
-            }
-          }}
-          aria-label={t('Bericht')}
-        />
-        <button className="primary icon-btn" disabled={busy || !input.trim() || limitReached} aria-label={t('Versturen')}>
-          <Send size={18} />
-        </button>
-      </form>
-      {quota?.chat_limit != null && (
-        <p className="muted small chat-quota">
-          {t('Nog {n} van {limit} berichten vandaag', { n: quota.chat_remaining ?? 0, limit: quota.chat_limit })}
-        </p>
-      )}
+      <div className="chat-bar">
+        <form className="chat-input" onSubmit={onSubmit}>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            onChange={(e) => onPhotos(e.target.files)}
+          />
+          <button
+            type="button"
+            className="icon-btn"
+            disabled={busy}
+            onClick={() => fileInput.current?.click()}
+            aria-label={t('Foto van een recept sturen')}
+            title={t('Foto van een recept sturen')}
+          >
+            <Camera size={20} />
+          </button>
+          <textarea
+            rows={1}
+            value={input}
+            maxLength={2000}
+            placeholder={limitReached ? t('Daglimiet; link of foto kan nog') : t('Vraag of plak een link…')}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                send(input);
+              }
+            }}
+            aria-label={t('Bericht')}
+          />
+          <button className="primary icon-btn" disabled={busy || !input.trim() || (limitReached && !findUrl(input))} aria-label={t('Versturen')}>
+            <Send size={18} />
+          </button>
+        </form>
+        {quota?.chat_limit != null && (
+          <p className="muted small chat-quota">
+            {t('Nog {n} van {limit} berichten vandaag', { n: quota.chat_remaining ?? 0, limit: quota.chat_limit })}
+          </p>
+        )}
+      </div>
     </main>
   );
 }
@@ -227,6 +288,22 @@ function ActionCard({ action, done, onDone }: { action: ChatAction; done: boolea
           })}>{t('Zet in weekmenu')}</button>
         )}
         {error && <p className="error">{error}</p>}
+      </div>
+    );
+  }
+
+  if (action.type === 'draft') {
+    const r = action.draft;
+    return (
+      <div className="card action-card">
+        <strong><Utensils size={16} /> {r.title || t('Recept')}</strong>
+        <span className="muted small">
+          {plural(r.ingredients.length, '{n} ingrediënt', '{n} ingrediënten')} · {plural(r.steps.length, '{n} stap', '{n} stappen')}
+        </span>
+        {done && doneLabel}
+        <button className={done ? '' : 'primary'} onClick={() => { onDone(); navigate('/recepten/nieuw', { state: { draft: r } }); }}>
+          {t('Bekijken en opslaan')}
+        </button>
       </div>
     );
   }

@@ -445,7 +445,7 @@ button.link.danger-link { color: var(--danger); flex-shrink: 0; }
 .admin-list button.icon:disabled { opacity: 0.3; }
 
 /* Chef(ke) */
-.chat-page { display: flex; flex-direction: column; min-height: calc(100dvh - var(--tabbar-h) - 40px); }
+.chat-page { display: flex; flex-direction: column; }
 .chat-page h1 { gap: 8px; }
 .chat-log { flex: 1; display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
 .bubble { max-width: 88%; padding: 10px 14px; border-radius: 18px; line-height: 1.4; display: flex; flex-direction: column; gap: 8px; }
@@ -457,10 +457,23 @@ button.link.danger-link { color: var(--danger); flex-shrink: 0; }
 @keyframes pulse { 50% { opacity: 0.5; } }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { border-radius: 999px; padding: 8px 14px; min-height: 0; font-size: 0.92rem; background: #fff; }
-.chat-input { position: sticky; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 8px); background: var(--bg); padding-top: 6px; align-items: flex-end; }
-.chat-input textarea { resize: none; min-height: 44px; max-height: 140px; field-sizing: content; }
-.chat-input .icon-btn { min-width: 44px; width: 44px; padding: 0; }
-.chat-quota { text-align: center; margin: 6px 0 0; }
+.chat-page { padding-bottom: 110px; }
+.chat-end { scroll-margin-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 110px); }
+/* Chatbalk vast onderaan, net boven de tabbalk */
+.chat-bar {
+  position: fixed; z-index: 5; left: 0; right: 0; margin: 0 auto; max-width: 640px;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  padding: 8px 16px 12px; background: var(--bg);
+}
+.chat-input { display: flex; align-items: flex-end; gap: 8px; }
+.chat-input textarea {
+  flex: 1; min-width: 0; resize: none; field-sizing: content;
+  height: 44px; min-height: 44px; max-height: 140px; line-height: 22px; padding: 10px 14px; border-radius: 22px;
+}
+.chat-input .icon-btn { flex: none; width: 44px; height: 44px; min-width: 44px; padding: 0; border-radius: 50%; }
+.chat-input textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@supports (field-sizing: content) { .chat-input textarea { height: auto; } }
+.chat-quota { text-align: center; margin: 6px 0 0; font-size: 0.8rem; }
 .action-card { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; margin: 0; box-shadow: none; }
 .action-card strong { display: flex; align-items: center; gap: 6px; }
 .action-list { padding-left: 0; list-style: none; font-size: 0.92rem; }

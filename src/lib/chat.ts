@@ -1,3 +1,4 @@
+import type { RecipeDraft } from '../import';
 // Chef(ke): gesprek bewaren op het toestel en berichten naar de Edge Function sturen.
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from './supabase';
@@ -20,7 +21,9 @@ export type ChatAction =
   | { type: 'open_page'; page: ChatPage; label: string; recipe_id: string | null; url: string | null }
   | { type: 'week_menu'; days: { date: string; recipe_id: string; title: string; servings: number }[] }
   | { type: 'recipe'; recipe: ChatRecipe }
-  | { type: 'shopping'; items: { name: string; quantity: number | null; unit: string; category: string }[] };
+  | { type: 'shopping'; items: { name: string; quantity: number | null; unit: string; category: string }[] }
+  /** Alleen in de app: recept ingelezen van een foto of link die je in de chat stuurde */
+  | { type: 'draft'; draft: RecipeDraft };
 
 export interface ChatMessage {
   id: string;
