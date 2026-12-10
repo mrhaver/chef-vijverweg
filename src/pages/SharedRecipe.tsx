@@ -1,12 +1,14 @@
 import { RecipeDetailSkeleton } from '../components/Loading';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { BookmarkPlus } from 'lucide-react';
+import { BookmarkPlus, Copy } from 'lucide-react';
 import Stepper from '../components/Stepper';
 import { getSharedRecipe, importSharedRecipe } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { formatAmount, scaleQuantity } from '../lib/quantity';
 import { useAsync } from '../lib/useAsync';
+import { isIOS, isStandalone } from '../lib/install';
+import { shareUrl } from '../lib/links';
 import { t } from '../i18n';
 
 export default function SharedRecipe() {
@@ -40,6 +42,7 @@ export default function SharedRecipe() {
 
   return (
     <main className="page">
+      <OpenInApp token={token!} />
       <p className="muted small">{t('Gedeeld via Recepkes')}</p>
       {recipe.image_url && <img className="hero-img" src={recipe.image_url} alt="" />}
       <h1>{recipe.title}</h1>
@@ -74,5 +77,29 @@ export default function SharedRecipe() {
       )}
       {msg && <p className="error">{msg}</p>}
     </main>
+  );
+}
+
+/**
+ * iPhone opent links altijd in Safari, ook als Recepkes op het beginscherm staat (Apple staat niet toe
+ * dat een web-app links afvangt). Daarom: link kopiëren en in de app bij Chefke plakken.
+ */
+function OpenInApp({ token }: { token: string }) {
+  const [copied, setCopied] = useState(false);
+  if (!isIOS() || isStandalone()) return null;
+  async function copy() {
+    await navigator.clipboard?.writeText(shareUrl(token)).catch(() => {});
+    setCopied(true);
+  }
+  return (
+    <section className="card stack open-in-app">
+      <p><strong>{t('Staat Recepkes op je beginscherm?')}</strong></p>
+      <p className="muted small">
+        {copied
+          ? t('Link gekopieerd. Open nu Recepkes op je beginscherm en plak de link bij Chefke.')
+          : t('Kopieer de link en plak hem in de app bij Chefke, dan opent het recept daar.')}
+      </p>
+      {!copied && <button onClick={copy}><Copy size={18} /> {t('Kopieer link voor de app')}</button>}
+    </section>
   );
 }

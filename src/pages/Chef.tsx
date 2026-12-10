@@ -7,6 +7,7 @@ import { loadChat, pagePath, reportChat, saveChat, sendChat, type ChatAction, ty
 import type { RecipeDraft } from '../import';
 import { photoImporter } from '../import/photo';
 import { urlImporter } from '../import/url';
+import { ownLinkRoute } from '../lib/links';
 import { plural, t } from '../i18n';
 
 const newId = () => Math.random().toString(36).slice(2);
@@ -18,6 +19,7 @@ const findUrl = (text: string) => text.match(/https?:\/\/[^\s<>"]+/i)?.[0] ?? te
 export default function Chef() {
   const householdId = useHouseholdId();
   const { displayName } = useAuth();
+  const navigate = useNavigate();
   const [messages, setMessages] = useState<ChatMessage[]>(() => loadChat(householdId));
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -69,6 +71,12 @@ export default function Chef() {
   async function send(text: string) {
     const msg = text.trim();
     if (!msg || busy) return;
+    // Een gedeeld recept of uitnodiging van Recepkes zelf: meteen openen in de app
+    const own = ownLinkRoute(msg);
+    if (own) {
+      setInput('');
+      return navigate(own);
+    }
     const url = findUrl(msg);
     if (url) return importRecipe(msg, (onProgress) => urlImporter.run(url, onProgress));
     if (limitReached) return;

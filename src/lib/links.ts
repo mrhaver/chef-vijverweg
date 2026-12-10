@@ -12,3 +12,22 @@ export function shareUrl(token: string): string {
 export function inviteUrl(code: string): string {
   return `${appRoot()}uitnodiging/?code=${encodeURIComponent(code)}`;
 }
+
+/**
+ * Herkent een deel- of uitnodigingslink van Recepkes zelf (ook beta) en geeft de route in de app terug,
+ * bv. "https://app.recepkes.nl/recept/?t=abc" → "/gedeeld/abc". Anders null.
+ */
+export function ownLinkRoute(text: string): string | null {
+  const m = text.match(/https?:\/\/([a-z0-9.-]+)(\/[^\s<>"]*)/i);
+  if (!m) return null;
+  const host = m[1].toLowerCase();
+  if (!/(^|\.)recepkes\.nl$/.test(host) && host !== (typeof location === 'undefined' ? '' : location.host)) return null;
+  const path = m[2];
+  const param = (name: string) => path.match(new RegExp(`[?&]${name}=([^&#\\s]+)`))?.[1];
+  const hash = (route: string) => path.match(new RegExp(`#/${route}/([^/?#\\s]+)`))?.[1];
+  const tok = /\/recept\/?\?/.test(path) ? param('t') : hash('gedeeld');
+  if (tok) return `/gedeeld/${tok}`;
+  const code = /\/uitnodiging\/?\?/.test(path) ? param('code') : hash('meedoen');
+  if (code) return `/meedoen/${code}`;
+  return null;
+}

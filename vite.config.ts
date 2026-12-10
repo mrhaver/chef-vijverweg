@@ -35,6 +35,9 @@ export default defineConfig({
         display: 'standalone',
         start_url: '.',
         scope: '.',
+        // Android/Chrome: links binnen de app (ook deellinks) openen in de geïnstalleerde app
+        handle_links: 'preferred',
+        launch_handler: { client_mode: ['navigate-existing', 'auto'] },
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

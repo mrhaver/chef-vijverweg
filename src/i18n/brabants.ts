@@ -388,4 +388,11 @@ export const brabants: Record<string, string> = {
   'Laatst gebruikt {date}': 'Lest gebruikt {date}',
   'Nog niet gebruikt': 'Nog nie gebruikt',
   'Intrekken': 'Intrekken',
+  // Gedeeld recept openen in de app (iPhone)
+  'Staat Recepkes op je beginscherm?': 'Staat Recepkes op oew beginscherm?',
+  'Link gekopieerd. Open nu Recepkes op je beginscherm en plak de link bij Chefke.':
+    'Link gekopieerd. Open nou Recepkes op oew beginscherm en plak de link bij Chefke.',
+  'Kopieer de link en plak hem in de app bij Chefke, dan opent het recept daar.':
+    'Kopieer de link en plak ’m in de app bij Chefke, dan gaat het recepke daar open.',
+  'Kopieer link voor de app': 'Kopieer de link voor de app',
 };
