@@ -77,8 +77,13 @@ jobs:
         id: pending
         if: steps.check.outputs.enabled == 'true'
         run: |
-          supabase db push --remote --dry-run --password "$SUPABASE_DB_PASSWORD" --output-format json > dry-run.json
+          status=0
+          supabase db push --remote --dry-run --password "$SUPABASE_DB_PASSWORD" --output-format json > dry-run.json || status=$?
           cat dry-run.json
+          if [ "$status" -ne 0 ]; then
+            echo "::error::Controle van de migraties mislukt (zie de melding hierboven)."
+            exit "$status"
+          fi
           result=$(tail -n 1 dry-run.json)
           if [ "$(echo "$result" | jq -r '.upToDate')" = "true" ]; then
             echo "Database is al bijgewerkt."
