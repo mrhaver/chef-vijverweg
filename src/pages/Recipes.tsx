@@ -4,6 +4,7 @@ import { ChefHat, Plus, Search } from 'lucide-react';
 import { listRecipes } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
 import type { Recipe } from '../lib/types';
+import { t } from '../i18n';
 
 function haystack(r: Recipe): string {
   return [r.title, r.description ?? '', ...r.tags, ...(r.recipe_ingredients ?? []).map((ri) => ri.ingredient?.name ?? '')]
@@ -24,37 +25,37 @@ export default function Recipes() {
     return (recipes ?? []).filter((r) => {
       if (tag && !r.tags.includes(tag)) return false;
       const h = haystack(r);
-      return terms.every((t) => h.includes(t));
+      return terms.every((term) => h.includes(term));
     });
   }, [recipes, query, tag]);
 
   return (
     <main className="page">
       <header className="row between">
-        <h1>Recepten</h1>
-        <Link className="button primary" to="/recepten/nieuw"><Plus size={18} /> Nieuw</Link>
+        <h1>{t('Recepten')}</h1>
+        <Link className="button primary" to="/recepten/nieuw"><Plus size={18} /> {t('Nieuw')}</Link>
       </header>
       <div className="search-wrap">
       <Search size={18} />
       <input
         type="search"
         className="search"
-        placeholder="Zoek op naam of ingrediënt, bv. kip paprika"
+        placeholder={t('Zoek op naam of ingrediënt, bv. kip paprika')}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
       </div>
       {tags.length > 0 && (
         <div className="chips">
-          {tags.map((t) => (
-            <button key={t} className={`chip ${tag === t ? 'active' : ''}`} onClick={() => setTag(tag === t ? null : t)}>
-              {t}
+          {tags.map((tg) => (
+            <button key={tg} className={`chip ${tag === tg ? 'active' : ''}`} onClick={() => setTag(tag === tg ? null : tg)}>
+              {tg}
             </button>
           ))}
         </div>
       )}
       {loading && (
-        <ul className="recipe-list" aria-label="Laden">
+        <ul className="recipe-list" aria-label={t('Laden…')}>
           {[0, 1, 2].map((k) => (
             <li key={k} className="recipe-card skeleton">
               <div className="thumb" />
@@ -66,8 +67,8 @@ export default function Recipes() {
       {error && <p className="error">{error}</p>}
       {!loading && recipes?.length === 0 && (
         <div className="empty">
-          <p>Nog geen recepten.</p>
-          <Link className="button primary" to="/recepten/nieuw"><Plus size={18} /> Voeg je eerste recept toe</Link>
+          <p>{t('Nog geen recepten.')}</p>
+          <Link className="button primary" to="/recepten/nieuw"><Plus size={18} /> {t('Voeg je eerste recept toe')}</Link>
         </div>
       )}
       <ul className="recipe-list">
@@ -78,7 +79,7 @@ export default function Recipes() {
               <div>
                 <strong>{r.title}</strong>
                 <span className="muted small">
-                  {r.servings} pers.{r.prep_minutes ? ` · ${r.prep_minutes} min` : ''}
+                  {t('{n} pers.', { n: r.servings })}{r.prep_minutes ? ` · ${t('{n} min', { n: r.prep_minutes })}` : ''}
                   {r.tags.length ? ` · ${r.tags.join(', ')}` : ''}
                 </span>
               </div>
@@ -86,7 +87,7 @@ export default function Recipes() {
           </li>
         ))}
       </ul>
-      {recipes && recipes.length > 0 && filtered.length === 0 && <p className="muted">Geen recepten gevonden.</p>}
+      {recipes && recipes.length > 0 && filtered.length === 0 && <p className="muted">{t('Geen recepten gevonden.')}</p>}
     </main>
   );
 }

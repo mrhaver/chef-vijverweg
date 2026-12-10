@@ -6,6 +6,7 @@ import { formatAmount, parseQuantity } from '../lib/quantity';
 import { supabase } from '../lib/supabase';
 import { CATEGORIES, type ShoppingItem } from '../lib/types';
 import { useAsync } from '../lib/useAsync';
+import { plural, t } from '../i18n';
 
 export default function Shopping() {
   const householdId = useHouseholdId();
@@ -67,14 +68,14 @@ export default function Shopping() {
     if (nowChecked) {
       navigator.vibrate?.(10);
       setPhaseFor(id, 'checking');
-      const t = reduceMotion ? [0, 150] : [650, 1000];
+      const delays = reduceMotion ? [0, 150] : [650, 1000];
       timers.current.set(id, [
-        window.setTimeout(() => setPhaseFor(id, 'leaving'), t[0]),
+        window.setTimeout(() => setPhaseFor(id, 'leaving'), delays[0]),
         window.setTimeout(() => {
           setPhaseFor(id, null);
           markArrived(id);
           timers.current.delete(id);
-        }, t[1]),
+        }, delays[1]),
       ]);
     } else {
       setPhaseFor(id, null);
@@ -122,30 +123,30 @@ export default function Shopping() {
   return (
     <main className="page">
       <header className="row between">
-        <h1>Boodschappen</h1>
+        <h1>{t('Boodschappen')}</h1>
         {(items?.length ?? 0) > 0 && (
           <button
             className="link danger-link"
-            aria-label="Boodschappenlijst leegmaken"
+            aria-label={t('Boodschappenlijst leegmaken')}
             onClick={async () => {
-              if (!confirm(`De hele boodschappenlijst leegmaken (${items!.length} ${items!.length === 1 ? 'item' : 'items'})? Dit geldt voor iedereen in je huishouden.`)) return;
+              if (!confirm(plural(items!.length, 'De hele boodschappenlijst leegmaken ({n} item)? Dit geldt voor iedereen in je huishouden.', 'De hele boodschappenlijst leegmaken ({n} items)? Dit geldt voor iedereen in je huishouden.'))) return;
               await deleteShoppingItems(items!.map((i) => i.id));
               reload();
             }}
           >
-            <Trash2 size={20} /> <span className="label-wide">Leegmaken</span>
+            <Trash2 size={20} /> <span className="label-wide">{t('Leegmaken')}</span>
           </button>
         )}
       </header>
       <form className="row" onSubmit={add}>
-        <input className="grow" list="shop-ingredients" placeholder="bv. 2 kg aardappels" value={text} onChange={(e) => setText(e.target.value)} />
+        <input className="grow" list="shop-ingredients" placeholder={t('bv. 2 kg aardappels')} value={text} onChange={(e) => setText(e.target.value)} />
         <datalist id="shop-ingredients">
           {ingredients?.map((i) => <option key={i.id} value={i.name} />)}
         </datalist>
-        <button className="primary" disabled={!text.trim()} aria-label="Toevoegen"><Plus size={20} /></button>
+        <button className="primary" disabled={!text.trim()} aria-label={t('Toevoegen')}><Plus size={20} /></button>
       </form>
       {error && <p className="error">{error}</p>}
-      {items?.length === 0 && <p className="muted">De lijst is leeg. Voeg iets toe of zet een recept op de lijst.</p>}
+      {items?.length === 0 && <p className="muted">{t('De lijst is leeg. Voeg iets toe of zet een recept op de lijst.')}</p>}
 
       {groups.map(([cat, list]) => (
         <section key={cat} className={`shop-group ${groupClass(list)}`}>
@@ -171,7 +172,7 @@ export default function Shopping() {
       {done.length > 0 && (
         <section>
           <div className="row between">
-            <h3 className="cat">In het mandje ({done.length})</h3>
+            <h3 className="cat">{t('In het mandje ({n})', { n: done.length })}</h3>
             <button
               className="link"
               onClick={async () => {
@@ -179,7 +180,7 @@ export default function Shopping() {
                 reload();
               }}
             >
-              Wissen
+              {t('Wissen')}
             </button>
           </div>
           <ul className="list done">

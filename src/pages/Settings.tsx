@@ -1,8 +1,10 @@
-import { LogOut, UserPlus } from 'lucide-react';
+import { Languages, LogOut, UserPlus } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { useAsync } from '../lib/useAsync';
+import { inviteUrl } from '../lib/links';
 import type { Member } from '../lib/types';
+import { getLang, LANGUAGES, setLang, t, type Lang } from '../i18n';
 
 export default function Settings() {
   const { household, session, displayName } = useAuth();
@@ -13,42 +15,54 @@ export default function Settings() {
   });
 
   async function shareInvite() {
-    const text = `Doe mee met ons huishouden "${household!.name}" in Recepkes! Maak een account aan op ${location.href.split('#')[0]} en gebruik code: ${household!.invite_code}`;
-    if (navigator.share) await navigator.share({ text }).catch(() => {});
+    const url = inviteUrl(household!.invite_code);
+    const text = t('Doe mee met ons huishouden "{name}" in Recepkes! Dan delen we recepten, de boodschappenlijst en het weekmenu. Je code is {code}.', {
+      name: household!.name,
+      code: household!.invite_code,
+    });
+    if (navigator.share) await navigator.share({ title: t('Uitnodiging voor Recepkes'), text, url }).catch(() => {});
     else {
-      await navigator.clipboard.writeText(text);
-      alert('Uitnodiging gekopieerd');
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      alert(t('Uitnodiging gekopieerd'));
     }
   }
 
   return (
     <main className="page">
-      <h1>Meer</h1>
+      <h1>{t('Meer')}</h1>
       <section className="card stack">
-        <h2>Huishouden: {household!.name}</h2>
+        <h2>{t('Huishouden: {name}', { name: household!.name })}</h2>
         <p>
-          Uitnodigingscode: <strong className="code">{household!.invite_code}</strong>
+          {t('Uitnodigingscode')}: <strong className="code">{household!.invite_code}</strong>
         </p>
-        <button onClick={shareInvite}><UserPlus size={18} /> Iemand uitnodigen</button>
-        <h3>Leden</h3>
+        <button onClick={shareInvite}><UserPlus size={18} /> {t('Iemand uitnodigen')}</button>
+        <h3>{t('Leden')}</h3>
         <ul className="plain">
           {members?.map((m) => (
             <li key={m.user_id}>
-              {m.display_name || 'Naamloos'} {m.user_id === session?.user.id && <span className="muted">(jij)</span>}
+              {m.display_name || t('Naamloos')} {m.user_id === session?.user.id && <span className="muted">{t('(jij)')}</span>}
             </li>
           ))}
         </ul>
       </section>
       <section className="card stack">
+        <label className="field">
+          <span className="field-label row"><Languages size={18} /> {t('Taal')}</span>
+          <select value={getLang()} onChange={(e) => setLang(e.target.value as Lang)}>
+            {LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+          </select>
+        </label>
+      </section>
+      <section className="card stack">
         <p className="muted">
-          Ingelogd als {displayName ?? ''} ({session?.user.email})
+          {t('Ingelogd als {name} ({email})', { name: displayName ?? '', email: session?.user.email ?? '' })}
         </p>
-        <button onClick={() => supabase.auth.signOut()}><LogOut size={18} /> Uitloggen</button>
+        <button onClick={() => supabase.auth.signOut()}><LogOut size={18} /> {t('Uitloggen')}</button>
       </section>
       <section className="card">
-        <h3>Op je beginscherm zetten</h3>
+        <h3>{t('Op je beginscherm zetten')}</h3>
         <p className="muted">
-          iPhone: open in Safari → deelknop → "Zet op beginscherm". Android: Chrome-menu (⋮) → "App installeren".
+          {t('iPhone: open in Safari → deelknop → "Zet op beginscherm". Android: Chrome-menu (⋮) → "App installeren".')}
         </p>
       </section>
     </main>

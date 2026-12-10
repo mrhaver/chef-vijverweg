@@ -2,6 +2,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import type { AiQuota } from '../lib/api';
 import type { RecipeDraft } from './types';
+import { getLang, t } from '../i18n';
 
 export type AiErrorCode = 'limit' | 'no_recipe' | 'unavailable' | 'ai_error' | 'invalid_url' | 'blocked' | 'fetch_failed' | 'not_html' | 'no_content';
 
@@ -47,19 +48,19 @@ export async function invokeAi(
   onProgress?.(fake, label);
   const timer = setInterval(() => onProgress?.((fake = Math.min(0.92, fake + (0.95 - fake) * 0.08)), label), 400);
   try {
-    const { data, error } = await supabase.functions.invoke<AiResponse>(fn, { body });
+    const { data, error } = await supabase.functions.invoke<AiResponse>(fn, { body: { ...body, lang: getLang() } });
     if (error) {
       if (error instanceof FunctionsHttpError) {
         const res = (await error.context.json().catch(() => null)) as Record<string, unknown> | null;
         if (error.context.status === 404) { // onze functies geven zelf nooit 404
-          throw new AiImportError('Deze AI-functie is nog niet ingesteld in Supabase.', 'unavailable');
+          throw new AiImportError(t('Deze AI-functie is nog niet ingesteld in Supabase.'), 'unavailable');
         }
         const code = (typeof res?.code === 'string' ? res.code : 'ai_error') as AiErrorCode;
-        throw new AiImportError(typeof res?.error === 'string' ? res.error : 'De AI gaf een fout.', code, res ?? {});
+        throw new AiImportError(typeof res?.error === 'string' ? res.error : t('De AI gaf een fout.'), code, res ?? {});
       }
-      throw new AiImportError('De AI-functie is niet bereikbaar. Controleer je internetverbinding.', 'unavailable');
+      throw new AiImportError(t('De AI-functie is niet bereikbaar. Controleer je internetverbinding.'), 'unavailable');
     }
-    if (!data?.recipe) throw new AiImportError('Leeg antwoord van de AI.', 'ai_error');
+    if (!data?.recipe) throw new AiImportError(t('Leeg antwoord van de AI.'), 'ai_error');
     onProgress?.(1, 'Klaar');
     return data;
   } finally {

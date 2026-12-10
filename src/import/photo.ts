@@ -4,6 +4,7 @@ import { parseRecipeText } from './parseRecipeText';
 import { aiRecipeFromPhotos, AiImportError } from './aiPhoto';
 import { matchExisting } from './matchIngredients';
 import { listIngredients } from '../lib/api';
+import { plural, t } from '../i18n';
 
 /**
  * Foto voorbereiden voor tekstherkenning: juiste kant op, niet te groot/klein,
@@ -52,16 +53,16 @@ async function prepareImage(file: File): Promise<HTMLCanvasElement> {
 
 /** Tekst uit één of meer foto's halen (bv. recept over twee pagina's). */
 export async function recognizeText(files: File[], onProgress?: (fraction: number, label: string) => void): Promise<string> {
-  onProgress?.(0, 'Tekstherkenning laden…');
+  onProgress?.(0, t('Tekstherkenning laden…'));
   const { createWorker } = await import('tesseract.js');
   let current = 0;
   const worker = await createWorker('nld', 1, {
     logger: (m: { status: string; progress: number }) => {
       if (m.status === 'recognizing text') {
-        const label = files.length > 1 ? `Foto ${current + 1} van ${files.length} lezen…` : 'Tekst lezen…';
+        const label = files.length > 1 ? t('Foto {n} van {total} lezen…', { n: current + 1, total: files.length }) : t('Tekst lezen…');
         onProgress?.((current + m.progress) / files.length, label);
       } else if (current === 0 && m.status.startsWith('loading')) {
-        onProgress?.(0, 'Tekstherkenning laden (eerste keer kan even duren)…');
+        onProgress?.(0, t('Tekstherkenning laden (eerste keer kan even duren)…'));
       }
     },
   });
@@ -83,7 +84,7 @@ export async function recognizeText(files: File[], onProgress?: (fraction: numbe
 async function ocrRecipe(files: File[], onProgress?: (fraction: number, label: string) => void): Promise<RecipeDraft> {
   const text = await recognizeText(files, onProgress);
   if (text.replace(/\s/g, '').length < 15) {
-    throw new Error('Er is (bijna) geen tekst gevonden. Probeer een scherpere foto, recht van boven en met goed licht.');
+    throw new Error(t('Er is (bijna) geen tekst gevonden. Probeer een scherpere foto, recht van boven en met goed licht.'));
   }
   const draft = parseRecipeText(text);
   const known = await listIngredients().catch(() => []);
@@ -92,32 +93,32 @@ async function ocrRecipe(files: File[], onProgress?: (fraction: number, label: s
 
 export const photoImporter: RecipeImporter = {
   id: 'photo',
-  label: 'Van foto',
-  description: 'Maak of kies een foto of screenshot van een recept. De AI leest het uit en koppelt de ingrediënten aan je lijst.',
+  label: t('Van foto'),
+  description: t('Maak of kies een foto of screenshot van een recept. De AI leest het uit en koppelt de ingrediënten aan je lijst.'),
   icon: Camera,
   input: 'image',
   async run(input, onProgress) {
     const files = Array.isArray(input) ? input : input instanceof File ? [input] : [];
-    if (!files.length) throw new Error('Geen foto gekozen');
+    if (!files.length) throw new Error(t('Geen foto gekozen'));
 
     if (!navigator.onLine) {
       const draft = await ocrRecipe(files, onProgress);
-      return { ...draft, notice: 'Je bent offline, dus de tekst is op je telefoon gelezen. Controleer alles even: tekstherkenning maakt soms foutjes.' };
+      return { ...draft, notice: t('Je bent offline, dus de tekst is op je telefoon gelezen. Controleer alles even: tekstherkenning maakt soms foutjes.') };
     }
     try {
       const { draft, quota } = await aiRecipeFromPhotos(files, onProgress);
       const known = await listIngredients().catch(() => []);
       draft.ingredients = matchExisting(draft.ingredients, known).map((i, n) => ({ ...i, existing: i.existing || draft.ingredients[n].existing }));
-      const left = quota?.remaining != null ? ` Je huishouden kan vandaag nog ${quota.remaining} foto${quota.remaining === 1 ? '' : "'s"} laten lezen.` : '';
-      return { ...draft, notice: `Ingelezen door AI. Controleer alles even voor je opslaat.${left}` };
+      const left = quota?.remaining != null ? ' ' + plural(quota.remaining, 'Je huishouden kan vandaag nog {n} foto laten lezen.', "Je huishouden kan vandaag nog {n} foto's laten lezen.") : '';
+      return { ...draft, notice: t('Ingelezen door AI. Controleer alles even voor je opslaat.') + left };
     } catch (e) {
       if (e instanceof AiImportError && e.code === 'no_recipe') throw e;
       const reason = e instanceof AiImportError && e.code === 'limit'
-        ? `${e.message} Daarom is de tekst nu op je telefoon gelezen.`
-        : 'De AI was niet beschikbaar, daarom is de tekst op je telefoon gelezen.';
+        ? `${e.message} ${t('Daarom is de tekst nu op je telefoon gelezen.')}`
+        : t('De AI was niet beschikbaar, daarom is de tekst op je telefoon gelezen.');
       console.warn('AI-import mislukt, terugval op tekstherkenning', e);
       const draft = await ocrRecipe(files, onProgress);
-      return { ...draft, notice: `${reason} Controleer alles even: tekstherkenning maakt soms foutjes.` };
+      return { ...draft, notice: `${reason} ${t('Controleer alles even: tekstherkenning maakt soms foutjes.')}` };
     }
   },
 };

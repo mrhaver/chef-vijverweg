@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { cleanUrlInput } from './url';
+import { setLang } from '../i18n';
+
+setLang('nl', false);
 
 describe('cleanUrlInput', () => {
   it('accepteert gewone links en vult https aan', () => {

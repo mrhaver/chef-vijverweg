@@ -4,6 +4,7 @@ import { UNITS, type Ingredient, type MealPlanEntry, type Recipe, type RecipeIng
 import { normalizeUnit } from '../import/parseRecipeText';
 import type { RecipeDraft } from '../import';
 import { scaleQuantity } from './quantity';
+import { t } from '../i18n';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function check(res: { data: any; error: { message: string } | null }): any {
@@ -25,7 +26,7 @@ export async function upsertIngredient(householdId: string, ing: Partial<Ingredi
 export async function deleteIngredient(id: string) {
   const { error } = await supabase.from('ingredients').delete().eq('id', id);
   if (error) {
-    if (error.code === '23503') throw new Error('Dit ingrediënt wordt nog in een recept gebruikt.');
+    if (error.code === '23503') throw new Error(t('Dit ingrediënt wordt nog in een recept gebruikt.'));
     throw new Error(error.message);
   }
 }
@@ -147,9 +148,7 @@ export async function disableSharing(id: string) {
   check(await supabase.from('recipes').update({ share_token: null }).eq('id', id));
 }
 
-export function shareUrl(token: string): string {
-  return `${location.origin}${location.pathname}#/gedeeld/${token}`;
-}
+export { shareUrl } from './links';
 
 export async function getSharedRecipe(token: string): Promise<(RecipeDraft & { ingredients: { name: string; category: string; quantity: number | null; unit: string | null; note: string | null }[] }) | null> {
   return check(await supabase.rpc('get_shared_recipe', { p_token: token }));

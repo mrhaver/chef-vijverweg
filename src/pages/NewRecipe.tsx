@@ -6,6 +6,7 @@ import RecipeForm from '../components/RecipeForm';
 import { getAiQuota } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
 import { cleanUrlInput } from '../import/url';
+import { t } from '../i18n';
 
 /** Kies hoe je een recept toevoegt: van foto, van link of zelf invoeren. */
 export default function NewRecipe() {
@@ -24,7 +25,7 @@ export default function NewRecipe() {
     setError(null);
     setUrlError(null);
     try {
-      if (imp.input !== 'none') setProgress({ fraction: 0, label: 'Voorbereiden…' });
+      if (imp.input !== 'none') setProgress({ fraction: 0, label: t('Voorbereiden…') });
       const d = await imp.run(input, (fraction, label) => setProgress({ fraction, label }));
       setDraft(d);
     } catch (e) {
@@ -65,12 +66,16 @@ export default function NewRecipe() {
         setUrlError(null);
       }
     } catch {
-      setUrlError('Plakken lukt niet automatisch. Houd het veld ingedrukt en kies Plakken.');
+      setUrlError(t('Plakken lukt niet automatisch. Houd het veld ingedrukt en kies Plakken.'));
     }
   }
 
-  const quotaText = (limit: number | null | undefined, remaining: number | null | undefined, what: string, full: string) =>
-    limit == null ? `Onbeperkt ${what}` : remaining ? `Nog ${remaining} van ${limit} ${what} vandaag` : full;
+  const quotaText = (limit: number | null | undefined, remaining: number | null | undefined, kind: 'photo' | 'url') =>
+    limit == null
+      ? kind === 'photo' ? t('Onbeperkt AI-foto’s') : t('Onbeperkt AI-links')
+      : remaining
+        ? kind === 'photo' ? t('Nog {n} van {limit} AI-foto’s vandaag', { n: remaining, limit }) : t('Nog {n} van {limit} AI-links vandaag', { n: remaining, limit })
+        : kind === 'photo' ? t('AI-limiet voor vandaag bereikt, de tekst wordt op je telefoon gelezen') : t('AI-limiet voor links bereikt voor vandaag');
 
   if (draft) return <RecipeForm initial={draft} recipeId={null} onSaved={(id) => navigate(`/recepten/${id}`, { replace: true })} />;
 
@@ -78,10 +83,10 @@ export default function NewRecipe() {
     <main className="page">
       <header className="row between">
         <button className="link" onClick={() => navigate(-1)}>
-          <ChevronLeft size={20} /> Terug
+          <ChevronLeft size={20} /> {t('Terug')}
         </button>
       </header>
-      <h1>Nieuw recept</h1>
+      <h1>{t('Nieuw recept')}</h1>
 
       <input
         ref={fileInput}
@@ -103,12 +108,12 @@ export default function NewRecipe() {
           <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.fraction * 100)}>
             <div style={{ width: `${Math.max(4, progress.fraction * 100)}%` }} />
           </div>
-          <span className="muted small">{urlMode ? 'Dit duurt meestal 5 tot 15 seconden.' : 'De foto wordt alleen gelezen, niet bewaard.'}</span>
+          <span className="muted small">{urlMode ? t('Dit duurt meestal 5 tot 15 seconden.') : t('De foto wordt alleen gelezen, niet bewaard.')}</span>
         </section>
       ) : urlMode ? (
         <form className="card stack url-form" onSubmit={submitUrl} noValidate>
           <label htmlFor="recipe-url" className="row" style={{ gap: 8 }}>
-            <Link size={20} /> <strong>Link naar het recept</strong>
+            <Link size={20} /> <strong>{t('Link naar het recept')}</strong>
           </label>
           <div className="row">
             <input
@@ -118,7 +123,7 @@ export default function NewRecipe() {
               inputMode="url"
               autoFocus
               autoComplete="off"
-              placeholder="https://… of instagram.com/p/…"
+              placeholder={t('https://… of instagram.com/p/…')}
               value={url}
               onChange={(e) => {
                 setUrl(e.target.value);
@@ -128,19 +133,19 @@ export default function NewRecipe() {
               aria-describedby="url-help"
             />
             {'clipboard' in navigator && 'readText' in navigator.clipboard && (
-              <button type="button" className="icon" onClick={paste} aria-label="Plakken">
+              <button type="button" className="icon" onClick={paste} aria-label={t('Plakken')}>
                 <ClipboardPaste size={20} />
               </button>
             )}
           </div>
           {urlError && <p className="error" role="alert">{urlError}</p>}
           <span id="url-help" className="muted small">
-            Werkt met de meeste receptensites en openbare Instagram-berichten (recept in het onderschrift).
-            {quota && <> <span className="quota">{quotaText(quota.url_limit, quota.url_remaining, 'AI-links', 'AI-limiet voor links bereikt voor vandaag')}</span></>}
+            {t('Werkt met de meeste receptensites en openbare Instagram-berichten (recept in het onderschrift).')}
+            {quota && <> <span className="quota">{quotaText(quota.url_limit, quota.url_remaining, 'url')}</span></>}
           </span>
           <div className="row between">
-            <button type="button" className="link" onClick={() => { setUrlMode(null); setUrlError(null); }}>Andere manier</button>
-            <button className="primary" disabled={!url.trim()}>Ophalen</button>
+            <button type="button" className="link" onClick={() => { setUrlMode(null); setUrlError(null); }}>{t('Andere manier')}</button>
+            <button className="primary" disabled={!url.trim()}>{t('Ophalen')}</button>
           </div>
         </form>
       ) : (
@@ -156,21 +161,21 @@ export default function NewRecipe() {
                   <>
                     <br />
                     <span className="quota small">
-                      {quotaText(quota.limit, quota.remaining, 'AI-foto’s', 'AI-limiet voor vandaag bereikt, de tekst wordt op je telefoon gelezen')}
+                      {quotaText(quota.limit, quota.remaining, 'photo')}
                     </span>
                   </>
                 )}
                 {imp.id === 'url' && quota && 'url_limit' in quota && (
                   <>
                     <br />
-                    <span className="quota small">{quotaText(quota.url_limit, quota.url_remaining, 'AI-links', 'AI-limiet voor links bereikt voor vandaag')}</span>
+                    <span className="quota small">{quotaText(quota.url_limit, quota.url_remaining, 'url')}</span>
                   </>
                 )}
               </span>
             </button>
           ))}
           <p className="muted small">
-            Tip voor foto's: leg het boek plat, fotografeer recht van boven met goed licht. Staat het recept op twee pagina's? Kies dan beide foto's tegelijk.
+            {t("Tip voor foto's: leg het boek plat, fotografeer recht van boven met goed licht. Staat het recept op twee pagina's? Kies dan beide foto's tegelijk.")}
           </p>
         </div>
       )}

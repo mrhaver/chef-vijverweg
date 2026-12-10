@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Er is een recepke mee oe gedeeld</title>
+    <meta name="description" content="Bekijk ’t recepke op Recepkes: ingrediënten, bereiding en hoeveelheden voor zoveel personen as ge wilt." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Recepkes" />
+    <meta property="og:title" content="Er is een recepke mee oe gedeeld" />
+    <meta property="og:description" content="Bekijk ’t recepke op Recepkes: ingrediënten, bereiding en hoeveelheden voor zoveel personen as ge wilt." />
+    <meta property="og:image" content="https://app.recepkes.nl/icon-192.png" />
+    <meta property="og:image:width" content="192" />
+    <meta property="og:image:height" content="192" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="theme-color" content="#2f6b4f" />
+    <link rel="icon" href="../icon.svg" type="image/svg+xml" />
+    <script>
+      // Deze pagina is er voor het linkvoorbeeld (WhatsApp e.d.); mensen gaan meteen door naar de app.
+      var q = new URLSearchParams(location.search);
+      location.replace('../#/' + 'gedeeld/' + encodeURIComponent(q.get('t') || ''));
+    </script>
+  </head>
+  <body style="font-family: system-ui, sans-serif; text-align: center; padding: 40px; color: #2f6b4f">
+    <p><a href="../">Naar ’t recepke</a></p>
+  </body>
+</html>

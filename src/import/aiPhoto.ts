@@ -1,6 +1,7 @@
 import type { AiQuota } from '../lib/api';
 import type { RecipeDraft } from './types';
 import { aiRecipeToDraft, invokeAi } from './aiInvoke';
+import { t } from '../i18n';
 
 export { AiImportError } from './aiInvoke';
 
@@ -20,8 +21,8 @@ export async function aiRecipeFromPhotos(
   files: File[],
   onProgress?: (fraction: number, label: string) => void,
 ): Promise<{ draft: RecipeDraft; quota: AiQuota | null }> {
-  onProgress?.(0.1, "Foto's voorbereiden…");
+  onProgress?.(0.1, t("Foto's voorbereiden…"));
   const images = await Promise.all(files.slice(0, 4).map(async (f) => ({ media_type: 'image/jpeg', data: await toJpegBase64(f) })));
-  const { recipe, quota } = await invokeAi('recipe-from-photo', { images }, 'AI leest het recept…', onProgress);
+  const { recipe, quota } = await invokeAi('recipe-from-photo', { images }, t('AI leest het recept…'), onProgress);
   return { draft: aiRecipeToDraft(recipe), quota };
 }

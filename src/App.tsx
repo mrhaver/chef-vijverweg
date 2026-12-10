@@ -14,6 +14,8 @@ import Shopping from './pages/Shopping';
 import WeekMenu from './pages/WeekMenu';
 import Settings from './pages/Settings';
 import SharedRecipe from './pages/SharedRecipe';
+import JoinInvite from './pages/JoinInvite';
+import { t } from './i18n';
 
 export default function App() {
   const { loading, session, household } = useAuth();
@@ -22,7 +24,7 @@ export default function App() {
     return (
       <main className="page center">
         <h1>Recepkes</h1>
-        <p>Supabase is nog niet ingesteld. Zie de README voor de stappen (VITE_SUPABASE_URL en VITE_SUPABASE_ANON_KEY).</p>
+        <p>{t('Supabase is nog niet ingesteld. Zie de README voor de stappen (VITE_SUPABASE_URL en VITE_SUPABASE_ANON_KEY).')}</p>
       </main>
     );
   }
@@ -31,11 +33,12 @@ export default function App() {
     <Routes>
       {/* Gedeelde recepten zijn ook zonder account te bekijken */}
       <Route path="/gedeeld/:token" element={<SharedRecipe />} />
+      <Route path="/meedoen/:code" element={<JoinInvite />} />
       <Route
         path="*"
         element={
           loading ? (
-            <main className="page center">Laden…</main>
+            <main className="page center">{t('Laden…')}</main>
           ) : !session ? (
             <Login />
           ) : !household ? (
@@ -85,11 +88,11 @@ function Shell() {
         </Routes>
       </div>
       <nav className="tabbar">
-        <NavLink to="/recepten" aria-label="Recepten"><BookOpen /><span className="tab-label">Recepten</span></NavLink>
-        <NavLink to="/weekmenu" aria-label="Weekmenu"><CalendarDays /><span className="tab-label">Weekmenu</span></NavLink>
-        <NavLink to="/boodschappen" aria-label="Boodschappen"><ShoppingCart /><span className="tab-label">Boodschappen</span></NavLink>
-        <NavLink to="/ingredienten" aria-label="Ingrediënten"><Carrot /><span className="tab-label">Ingrediënten</span></NavLink>
-        <NavLink to="/instellingen" aria-label="Meer"><Menu /><span className="tab-label">Meer</span></NavLink>
+        <NavLink to="/recepten" aria-label={t('Recepten')}><BookOpen /><span className="tab-label">{t('Recepten')}</span></NavLink>
+        <NavLink to="/weekmenu" aria-label={t('Weekmenu')}><CalendarDays /><span className="tab-label">{t('Weekmenu')}</span></NavLink>
+        <NavLink to="/boodschappen" aria-label={t('Boodschappen')}><ShoppingCart /><span className="tab-label">{t('Boodschappen')}</span></NavLink>
+        <NavLink to="/ingredienten" aria-label={t('Ingrediënten')}><Carrot /><span className="tab-label">{t('Ingrediënten')}</span></NavLink>
+        <NavLink to="/instellingen" aria-label={t('Meer')}><Menu /><span className="tab-label">{t('Meer')}</span></NavLink>
       </nav>
     </div>
   );

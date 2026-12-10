@@ -4,6 +4,7 @@ import { deleteIngredient, listIngredients, upsertIngredient } from '../lib/api'
 import { useHouseholdId } from '../lib/auth';
 import { CATEGORIES, UNITS, type Ingredient } from '../lib/types';
 import { useAsync } from '../lib/useAsync';
+import { t } from '../i18n';
 
 export default function Ingredients() {
   const householdId = useHouseholdId();
@@ -31,12 +32,12 @@ export default function Ingredients() {
       setMsg(null);
       reload();
     } catch (err) {
-      setMsg((err as Error).message.includes('duplicate') ? 'Dit ingrediënt bestaat al.' : (err as Error).message);
+      setMsg((err as Error).message.includes('duplicate') ? t('Dit ingrediënt bestaat al.') : (err as Error).message);
     }
   }
 
   async function remove(i: Ingredient) {
-    if (!confirm(`"${i.name}" verwijderen?`)) return;
+    if (!confirm(t('"{name}" verwijderen?', { name: i.name }))) return;
     try {
       await deleteIngredient(i.id);
       setEditing(null);
@@ -49,43 +50,43 @@ export default function Ingredients() {
   return (
     <main className="page">
       <header className="row between">
-        <h1>Ingrediënten</h1>
-        <button className="primary" onClick={() => setEditing({ name: query, category: 'Overig', default_unit: '' })}><Plus size={18} /> Nieuw</button>
+        <h1>{t('Ingrediënten')}</h1>
+        <button className="primary" onClick={() => setEditing({ name: query, category: 'Overig', default_unit: '' })}><Plus size={18} /> {t('Nieuw')}</button>
       </header>
-      <input type="search" className="search" placeholder="Zoeken…" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <input type="search" className="search" placeholder={t('Zoeken…')} value={query} onChange={(e) => setQuery(e.target.value)} />
       {error && <p className="error">{error}</p>}
       {msg && <p className="error">{msg}</p>}
 
       {editing && (
         <form className="card stack expand-in" key={editing.id ?? 'nieuw'} onSubmit={save}>
-          <h2>{editing.id ? 'Ingrediënt bewerken' : 'Nieuw ingrediënt'}</h2>
+          <h2>{editing.id ? t('Ingrediënt bewerken') : t('Nieuw ingrediënt')}</h2>
           <label>
-            Naam
+            {t('Naam')}
             <input autoFocus required value={editing.name ?? ''} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
           </label>
           <label>
-            Categorie / afdeling
+            {t('Categorie / afdeling')}
             <select value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })}>
               {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
             </select>
           </label>
           <label>
-            Standaard eenheid
+            {t('Standaard eenheid')}
             <select value={editing.default_unit ?? ''} onChange={(e) => setEditing({ ...editing, default_unit: e.target.value || null })}>
               {UNITS.map((u) => <option key={u} value={u}>{u || '—'}</option>)}
             </select>
           </label>
           <div className="row">
-            <button className="primary grow">Opslaan</button>
-            <button type="button" className="grow" onClick={() => setEditing(null)}>Annuleren</button>
+            <button className="primary grow">{t('Opslaan')}</button>
+            <button type="button" className="grow" onClick={() => setEditing(null)}>{t('Annuleren')}</button>
           </div>
           {editing.id && (
-            <button type="button" className="danger" onClick={() => remove(editing as Ingredient)}>Verwijderen</button>
+            <button type="button" className="danger" onClick={() => remove(editing as Ingredient)}>{t('Verwijderen')}</button>
           )}
         </form>
       )}
 
-      {data?.length === 0 && <p className="muted">Ingrediënten worden automatisch toegevoegd als je een recept opslaat. Je kunt ze hier ook zelf aanmaken.</p>}
+      {data?.length === 0 && <p className="muted">{t('Ingrediënten worden automatisch toegevoegd als je een recept opslaat. Je kunt ze hier ook zelf aanmaken.')}</p>}
       {grouped.map(([cat, items]) => (
         <section key={cat}>
           <h3 className="cat">{cat}</h3>

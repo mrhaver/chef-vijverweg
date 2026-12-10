@@ -6,6 +6,7 @@ import { getSharedRecipe, importSharedRecipe } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { formatAmount, scaleQuantity } from '../lib/quantity';
 import { useAsync } from '../lib/useAsync';
+import { t } from '../i18n';
 
 export default function SharedRecipe() {
   const { token } = useParams();
@@ -15,12 +16,12 @@ export default function SharedRecipe() {
   const [servings, setServings] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
-  if (loading) return <main className="page"><p className="muted">Laden…</p></main>;
+  if (loading) return <main className="page"><p className="muted">{t('Laden…')}</p></main>;
   if (error || !recipe)
     return (
       <main className="page center">
-        <p>Dit recept is niet (meer) gedeeld.</p>
-        <Link to="/">Naar Recepkes</Link>
+        <p>{t('Dit recept is niet (meer) gedeeld.')}</p>
+        <Link to="/">{t('Naar Recepkes')}</Link>
       </main>
     );
 
@@ -38,13 +39,13 @@ export default function SharedRecipe() {
 
   return (
     <main className="page">
-      <p className="muted small">Gedeeld via Recepkes</p>
+      <p className="muted small">{t('Gedeeld via Recepkes')}</p>
       {recipe.image_url && <img className="hero-img" src={recipe.image_url} alt="" />}
       <h1>{recipe.title}</h1>
       {recipe.description && <p>{recipe.description}</p>}
       <section className="card">
         <div className="row between">
-          <h2>Ingrediënten</h2>
+          <h2>{t('Ingrediënten')}</h2>
           <Stepper value={people} onChange={setServings} />
         </div>
         <ul className="ingredients">
@@ -60,15 +61,15 @@ export default function SharedRecipe() {
         </ul>
       </section>
       <section className="card">
-        <h2>Bereiding</h2>
+        <h2>{t('Bereiding')}</h2>
         <ol className="steps">
           {recipe.steps.map((s, i) => <li key={i}>{s}</li>)}
         </ol>
       </section>
       {session && household ? (
-        <button className="primary full" onClick={save}><BookmarkPlus size={18} /> Bewaar in mijn recepten</button>
+        <button className="primary full" onClick={save}><BookmarkPlus size={18} /> {t('Bewaar in mijn recepten')}</button>
       ) : (
-        <Link className="button primary full" to="/">Log in om dit recept te bewaren</Link>
+        <Link className="button primary full" to="/">{t('Log in om dit recept te bewaren')}</Link>
       )}
       {msg && <p className="error">{msg}</p>}
     </main>

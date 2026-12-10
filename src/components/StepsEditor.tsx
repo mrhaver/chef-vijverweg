@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ChevronDown, ChevronUp, Plus, X } from 'lucide-react';
+import { t } from '../i18n';
 
 interface Props {
   value: string[];
@@ -98,10 +99,10 @@ export default function StepsEditor({ value, onChange }: Props) {
           >
             <div className="step-side">
               <span className="step-nr">{i + 1}</span>
-              <button type="button" className="icon sm" aria-label="Stap omhoog" disabled={i === 0} onClick={() => move(i, -1)}>
+              <button type="button" className="icon sm" aria-label={t('Stap omhoog')} disabled={i === 0} onClick={() => move(i, -1)}>
                 <ChevronUp size={18} />
               </button>
-              <button type="button" className="icon sm" aria-label="Stap omlaag" disabled={i === value.length - 1} onClick={() => move(i, 1)}>
+              <button type="button" className="icon sm" aria-label={t('Stap omlaag')} disabled={i === value.length - 1} onClick={() => move(i, 1)}>
                 <ChevronDown size={18} />
               </button>
             </div>
@@ -114,15 +115,15 @@ export default function StepsEditor({ value, onChange }: Props) {
               rows={3}
               value={s}
               enterKeyHint="next"
-              placeholder={i === 0 ? 'Beschrijf de eerste stap…' : ''}
+              placeholder={i === 0 ? t('Beschrijf de eerste stap…') : ''}
               onChange={(e) => update(i, e.target.value)}
               onKeyDown={(e) => onKeyDown(e, i)}
             />
             <div className="step-side">
-              <button type="button" className="icon sm" aria-label="Stap verwijderen" onClick={() => remove(i)}>
+              <button type="button" className="icon sm" aria-label={t('Stap verwijderen')} onClick={() => remove(i)}>
                 <X size={18} />
               </button>
-              <button type="button" className="icon sm" aria-label="Stap hierna invoegen" onClick={() => insertAfter(i)}>
+              <button type="button" className="icon sm" aria-label={t('Stap hierna invoegen')} onClick={() => insertAfter(i)}>
                 <Plus size={18} />
               </button>
             </div>
@@ -130,9 +131,9 @@ export default function StepsEditor({ value, onChange }: Props) {
         );
       })}
       <button type="button" onClick={() => insertAfter(value.length - 1)}>
-        <Plus size={18} /> Stap
+        <Plus size={18} /> {t('Stap')}
       </button>
-      <p className="muted small">Enter gaat naar de volgende stap. Shift+Enter voor een nieuwe regel.</p>
+      <p className="muted small">{t('Enter gaat naar de volgende stap. Shift+Enter voor een nieuwe regel.')}</p>
     </div>
   );
 }

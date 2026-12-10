@@ -4,6 +4,7 @@ import { aiRecipeToDraft, AiImportError, invokeAi } from './aiInvoke';
 import { matchExisting } from './matchIngredients';
 import { parseIngredientLine } from './parseRecipeText';
 import { listIngredients } from '../lib/api';
+import { plural, t } from '../i18n';
 
 /**
  * Snelle controle op de telefoon, zodat rare invoer meteen een duidelijke melding geeft.
@@ -11,7 +12,7 @@ import { listIngredients } from '../lib/api';
  */
 export function cleanUrlInput(raw: string): string {
   let s = raw.trim();
-  if (!s) throw new Error('Plak eerst een link.');
+  if (!s) throw new Error(t('Plak eerst een link.'));
   const found = s.match(/https?:\/\/[^\s<>"]+/i);
   if (found && /\s/.test(s)) s = found[0]; // "Bekijk dit recept! https://…"
   if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = 'https://' + s;
@@ -19,11 +20,11 @@ export function cleanUrlInput(raw: string): string {
   try {
     url = new URL(s);
   } catch {
-    throw new Error('Dit is geen geldige link. Kopieer de link van de pagina en plak hem hier.');
+    throw new Error(t('Dit is geen geldige link. Kopieer de link van de pagina en plak hem hier.'));
   }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('Alleen links die met http:// of https:// beginnen worden ondersteund.');
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error(t('Alleen links die met http:// of https:// beginnen worden ondersteund.'));
   if (!/^([a-z0-9-]+\.)+([a-z]{2,}|xn--[a-z0-9-]+)\.?$/i.test(url.hostname)) {
-    throw new Error(`"${url.hostname}" is geen geldig websiteadres.`);
+    throw new Error(t('"{host}" is geen geldig websiteadres.', { host: url.hostname }));
   }
   return url.toString();
 }
@@ -55,24 +56,24 @@ function fallbackToDraft(f: Fallback): RecipeDraft {
 
 export const urlImporter: RecipeImporter = {
   id: 'url',
-  label: 'Van link',
-  description: 'Plak een link naar een recept op een website of Instagram. De AI haalt het recept op.',
+  label: t('Van link'),
+  description: t('Plak een link naar een recept op een website of Instagram. De AI haalt het recept op.'),
   icon: Link,
   input: 'url',
   async run(input, onProgress) {
     const url = cleanUrlInput(typeof input === 'string' ? input : '');
-    onProgress?.(0.1, 'Pagina ophalen…');
+    onProgress?.(0.1, t('Pagina ophalen…'));
     let draft: RecipeDraft;
     let notice: string;
     try {
-      const { recipe, quota } = await invokeAi('recipe-from-url', { url }, 'Recept ophalen en lezen…', onProgress);
+      const { recipe, quota } = await invokeAi('recipe-from-url', { url }, t('Recept ophalen en lezen…'), onProgress);
       draft = aiRecipeToDraft(recipe);
-      const left = quota?.url_remaining != null ? ` Je huishouden kan vandaag nog ${quota.url_remaining} link${quota.url_remaining === 1 ? '' : 's'} laten lezen.` : '';
-      notice = `Ingelezen door AI. Controleer alles even voor je opslaat.${left}`;
+      const left = quota?.url_remaining != null ? ' ' + plural(quota.url_remaining, 'Je huishouden kan vandaag nog {n} link laten lezen.', 'Je huishouden kan vandaag nog {n} links laten lezen.') : '';
+      notice = t('Ingelezen door AI. Controleer alles even voor je opslaat.') + left;
     } catch (e) {
       if (e instanceof AiImportError && e.code === 'limit' && e.body.fallback) {
         draft = fallbackToDraft(e.body.fallback as Fallback);
-        notice = `${e.message} Het recept is daarom zonder AI overgenomen van de website. Controleer de ingrediënten even.`;
+        notice = `${e.message} ${t('Het recept is daarom zonder AI overgenomen van de website. Controleer de ingrediënten even.')}`;
       } else {
         throw e;
       }

@@ -1,12 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
+import { clearPendingInvite, pendingInvite } from '../lib/invite';
+import { t } from '../i18n';
 
 export default function HouseholdSetup() {
   const { refresh, error: loadError } = useAuth();
   const [name, setName] = useState('');
   const [householdName, setHouseholdName] = useState('');
-  const [code, setCode] = useState('');
+  const [invited] = useState(() => Boolean(pendingInvite()));
+  const [code, setCode] = useState(pendingInvite() ?? '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -23,40 +26,48 @@ export default function HouseholdSetup() {
     if (error?.message.includes('duplicate key')) {
       // Je bent al lid van een huishouden: opnieuw laden in plaats van een foutmelding
       await refresh();
-      setError('Je bent al lid van een huishouden. Lukt het niet om verder te gaan, zie de melding hieronder.');
+      setError(t('Je bent al lid van een huishouden. Lukt het niet om verder te gaan, zie de melding hieronder.'));
     } else if (error) setError(error.message);
-    else await refresh();
+    else {
+      clearPendingInvite();
+      await refresh();
+    }
   }
+
+  const createForm = (
+    <form className="card stack" onSubmit={(e) => run(e, 'create_household')}>
+      <h2>{t('Nieuw huishouden')}</h2>
+      <label>
+        {t('Naam huishouden')}
+        <input required value={householdName} onChange={(e) => setHouseholdName(e.target.value)} placeholder={t('bv. Familie Jansen')} />
+      </label>
+      <button className={invited ? '' : 'primary'} disabled={busy || !name}>{t('Aanmaken')}</button>
+    </form>
+  );
+  const joinForm = (
+    <form className="card stack" onSubmit={(e) => run(e, 'join_household')}>
+      <h2>{t('Aansluiten met code')}</h2>
+      <label>
+        {t('Uitnodigingscode')}
+        <input required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder={t('bv. 3FA9C21B')} />
+      </label>
+      <button className={invited ? 'primary' : ''} disabled={busy || !name}>{t('Aansluiten')}</button>
+    </form>
+  );
 
   return (
     <main className="page narrow">
-      <h1>Welkom!</h1>
-      <p className="muted">Recepten, boodschappenlijst en weekmenu deel je met je huishouden.</p>
+      <h1>{t('Welkom!')}</h1>
+      <p className="muted">{t('Recepten, boodschappenlijst en weekmenu deel je met je huishouden.')}</p>
       <label className="card">
-        Jouw naam
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="bv. Frank" />
+        {t('Jouw naam')}
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('bv. Frank')} />
       </label>
 
-      <form className="card stack" onSubmit={(e) => run(e, 'create_household')}>
-        <h2>Nieuw huishouden</h2>
-        <label>
-          Naam huishouden
-          <input required value={householdName} onChange={(e) => setHouseholdName(e.target.value)} placeholder="bv. Familie Jansen" />
-        </label>
-        <button className="primary" disabled={busy || !name}>Aanmaken</button>
-      </form>
-
-      <form className="card stack" onSubmit={(e) => run(e, 'join_household')}>
-        <h2>Aansluiten met code</h2>
-        <label>
-          Uitnodigingscode
-          <input required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="bv. 3FA9C21B" />
-        </label>
-        <button disabled={busy || !name}>Aansluiten</button>
-      </form>
+      {invited ? <>{joinForm}{createForm}</> : <>{createForm}{joinForm}</>}
       {error && <p className="error">{error}</p>}
       {loadError && <p className="error">{loadError}</p>}
-      <button className="link" onClick={() => supabase.auth.signOut()}>Uitloggen</button>
+      <button className="link" onClick={() => supabase.auth.signOut()}>{t('Uitloggen')}</button>
     </main>
   );
 }

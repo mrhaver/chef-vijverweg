@@ -16,6 +16,7 @@ import { useHouseholdId } from '../lib/auth';
 import { toISODate } from '../lib/dates';
 import { formatAmount, scaleQuantity } from '../lib/quantity';
 import { useAsync } from '../lib/useAsync';
+import { t } from '../i18n';
 
 export default function RecipeDetail() {
   const { id } = useParams();
@@ -27,7 +28,7 @@ export default function RecipeDetail() {
   const [toast, setToast] = useState<string | null>(null);
 
   if (error) return <main className="page"><p className="error">{error}</p></main>;
-  if (!recipe) return <main className="page"><p className="muted">Laden…</p></main>;
+  if (!recipe) return <main className="page"><p className="muted">{t('Laden…')}</p></main>;
 
   const people = servings ?? recipe.servings;
   const flash = (m: string) => {
@@ -43,34 +44,34 @@ export default function RecipeDetail() {
     if (navigator.share) await navigator.share({ title: recipe!.title, text, url }).catch(() => {});
     else {
       await navigator.clipboard.writeText(`${text}\n${url}`);
-      flash('Link gekopieerd');
+      flash(t('Link gekopieerd'));
     }
   }
 
   async function stopSharing() {
     await disableSharing(recipe!.id);
     setData({ ...recipe!, share_token: null });
-    flash('Deellink uitgezet');
+    flash(t('Deellink uitgezet'));
   }
 
   return (
     <main className="page">
       <header className="row between">
-        <button className="link" onClick={() => navigate(-1)}><ChevronLeft size={20} /> Terug</button>
-        <Link to={`/recepten/${recipe.id}/bewerken`} className="button"><Pencil size={16} /> Bewerken</Link>
+        <button className="link" onClick={() => navigate(-1)}><ChevronLeft size={20} /> {t('Terug')}</button>
+        <Link to={`/recepten/${recipe.id}/bewerken`} className="button"><Pencil size={16} /> {t('Bewerken')}</Link>
       </header>
       {recipe.image_url && <img className="hero-img" src={recipe.image_url} alt="" />}
       <h1>{recipe.title}</h1>
       {recipe.description && <p>{recipe.description}</p>}
       <p className="muted small">
-        {recipe.prep_minutes ? `${recipe.prep_minutes} min · ` : ''}
+        {recipe.prep_minutes ? `${t('{n} min', { n: recipe.prep_minutes })} · ` : ''}
         {recipe.tags.join(', ')}
-        {recipe.source ? ` · Bron: ${recipe.source}` : ''}
+        {recipe.source ? ` · ${t('Bron: {source}', { source: recipe.source })}` : ''}
       </p>
 
       <section style={{ '--i': 0 } as CSSProperties} className="stagger card">
         <div className="row between">
-          <h2>Ingrediënten</h2>
+          <h2>{t('Ingrediënten')}</h2>
           <Stepper value={people} onChange={setServings} />
         </div>
         <ul className="ingredients">
@@ -88,15 +89,15 @@ export default function RecipeDetail() {
           className="primary full"
           onClick={async () => {
             await addRecipeToShopping(householdId, recipe, people);
-            flash('Op de boodschappenlijst gezet');
+            flash(t('Op de boodschappenlijst gezet'));
           }}
         >
-          <ShoppingCart size={18} /> Op boodschappenlijst ({people} pers.)
+          <ShoppingCart size={18} /> {t('Op boodschappenlijst ({n} pers.)', { n: people })}
         </button>
       </section>
 
       <section style={{ '--i': 1 } as CSSProperties} className="stagger card">
-        <h2>Bereiding</h2>
+        <h2>{t('Bereiding')}</h2>
         <ol className="steps">
           {recipe.steps.map((s, i) => (
             <li key={i}>{s}</li>
@@ -105,27 +106,27 @@ export default function RecipeDetail() {
       </section>
 
       <section style={{ '--i': 2 } as CSSProperties} className="stagger card stack">
-        <h2>Inplannen</h2>
+        <h2>{t('Inplannen')}</h2>
         <div className="row plan-row">
-          <input type="date" className="grow" value={planDay} onChange={(e) => setPlanDay(e.target.value)} aria-label="Datum" />
+          <input type="date" className="grow" value={planDay} onChange={(e) => setPlanDay(e.target.value)} aria-label={t('Datum')} />
           <button
             onClick={async () => {
               await addMeal(householdId, planDay, recipe.id, people);
-              flash('Toegevoegd aan weekmenu');
+              flash(t('Toegevoegd aan weekmenu'));
             }}
           >
-            <CalendarPlus size={18} /> Plan in
+            <CalendarPlus size={18} /> {t('Plan in')}
           </button>
         </div>
       </section>
 
       <section style={{ '--i': 3 } as CSSProperties} className="stagger card stack">
-        <h2>Delen</h2>
-        <button onClick={share}><Share2 size={18} /> Deel recept via link</button>
+        <h2>{t('Delen')}</h2>
+        <button onClick={share}><Share2 size={18} /> {t('Deel recept via link')}</button>
         {recipe.share_token && (
           <>
             <p className="muted small break">{shareUrl(recipe.share_token)}</p>
-            <button className="link" onClick={stopSharing}><Link2Off size={16} /> Deellink uitzetten</button>
+            <button className="link" onClick={stopSharing}><Link2Off size={16} /> {t('Deellink uitzetten')}</button>
           </>
         )}
       </section>
@@ -133,13 +134,13 @@ export default function RecipeDetail() {
       <button
         className="danger full"
         onClick={async () => {
-          if (confirm(`"${recipe.title}" verwijderen?`)) {
+          if (confirm(t('"{name}" verwijderen?', { name: recipe.title }))) {
             await deleteRecipe(recipe.id);
             navigate('/recepten', { replace: true });
           }
         }}
       >
-        <Trash2 size={18} /> Recept verwijderen
+        <Trash2 size={18} /> {t('Recept verwijderen')}
       </button>
       {toast && <div className="toast" key={toast}>{toast}</div>}
     </main>

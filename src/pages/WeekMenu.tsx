@@ -6,6 +6,7 @@ import { useHouseholdId } from '../lib/auth';
 import { addDays, dayLabel, startOfWeek, toISODate } from '../lib/dates';
 import { supabase } from '../lib/supabase';
 import { useAsync } from '../lib/useAsync';
+import { t } from '../i18n';
 
 export default function WeekMenu() {
   const householdId = useHouseholdId();
@@ -38,17 +39,17 @@ export default function WeekMenu() {
       await addRecipeToShopping(householdId, r, m.servings);
     }
     setBusy(false);
-    setToast('Hele week op de boodschappenlijst gezet');
+    setToast(t('Hele week op de boodschappenlijst gezet'));
     setTimeout(() => setToast(null), 2500);
   }
 
   return (
     <main className="page">
-      <h1>Weekmenu</h1>
+      <h1>{t('Weekmenu')}</h1>
       <div className="row between">
-        <button onClick={() => { setDir('prev'); setWeekStart(addDays(weekStart, -7)); }}><ChevronLeft size={18} /> Vorige</button>
-        <strong>Week {weekNumber(weekStart)}</strong>
-        <button onClick={() => { setDir('next'); setWeekStart(addDays(weekStart, 7)); }}>Volgende <ChevronRight size={18} /></button>
+        <button onClick={() => { setDir('prev'); setWeekStart(addDays(weekStart, -7)); }}><ChevronLeft size={18} /> {t('Vorige')}</button>
+        <strong>{t('Week {n}', { n: weekNumber(weekStart) })}</strong>
+        <button onClick={() => { setDir('next'); setWeekStart(addDays(weekStart, 7)); }}>{t('Volgende')} <ChevronRight size={18} /></button>
       </div>
 
       <div key={from} className={dir ? `week-${dir}` : ''}>
@@ -61,11 +62,11 @@ export default function WeekMenu() {
             {dayMeals.map((m) => (
               <div key={m.id} className="row between meal">
                 <Link to={`/recepten/${m.recipe_id}`}>
-                  {m.recipe?.title} <span className="muted small">({m.servings} pers.)</span>
+                  {m.recipe?.title} <span className="muted small">({t('{n} pers.', { n: m.servings })})</span>
                 </Link>
                 <button
                   className="icon"
-                  aria-label="Verwijderen"
+                  aria-label={t('Verwijderen')}
                   onClick={async () => {
                     await removeMeal(m.id);
                     reload();
@@ -84,7 +85,7 @@ export default function WeekMenu() {
                 reload();
               }}
             >
-              <option value="">+ Recept kiezen…</option>
+              <option value="">{t('+ Recept kiezen…')}</option>
               {recipes?.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.title}
@@ -97,7 +98,7 @@ export default function WeekMenu() {
       </div>
 
       <button className="primary full" disabled={busy || !meals?.length} onClick={weekToShopping}>
-        <ShoppingCart size={18} /> {busy ? 'Bezig…' : 'Hele week op boodschappenlijst'}
+        <ShoppingCart size={18} /> {busy ? t('Bezig…') : t('Hele week op boodschappenlijst')}
       </button>
       {toast && <div className="toast" key={toast}>{toast}</div>}
     </main>
@@ -105,9 +106,9 @@ export default function WeekMenu() {
 }
 
 function weekNumber(d: Date): number {
-  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-  const day = t.getUTCDay() || 7;
-  t.setUTCDate(t.getUTCDate() + 4 - day);
-  const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
-  return Math.ceil(((t.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  const u = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = u.getUTCDay() || 7;
+  u.setUTCDate(u.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(u.getUTCFullYear(), 0, 1));
+  return Math.ceil(((u.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
 }

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { shareText } from './share';
+import { setLang } from '../i18n';
 import type { Recipe } from './types';
 
 describe('shareText', () => {
-  it('maakt een beschrijvende deeltekst', () => {
+  it('maakt een beschrijvende deeltekst (Nederlands)', () => {
+    setLang('nl', false);
     const ing = (name: string) => ({ ingredient: { id: name, name, category: 'Overig', default_unit: null } });
     const r = {
       title: 'Pasta pesto met kip', description: 'Snel en romig.', servings: 4, prep_minutes: 25,

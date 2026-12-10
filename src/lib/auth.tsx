@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import type { Household } from './types';
+import { t } from '../i18n';
 
 interface AuthState {
   loading: boolean;
@@ -39,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .select('display_name, household:households(id,name,invite_code)')
       .eq('user_id', s.user.id)
       .maybeSingle();
-    setError(error ? `Huishouden kon niet geladen worden: ${error.message}` : null);
+    setError(error ? t('Huishouden kon niet geladen worden: {error}', { error: error.message }) : null);
     setHousehold((data?.household as unknown as Household) ?? null);
     setDisplayName(data?.display_name ?? null);
     setLoading(false);

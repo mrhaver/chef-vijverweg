@@ -34,6 +34,8 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,svg,png}'],
+        // Deelpagina's met linkvoorbeeld niet door de app laten afvangen
+        navigateFallbackDenylist: [/\/recept\//, /\/uitnodiging\//],
         runtimeCaching: [
           {
             // Tekstherkenning (Tesseract) en Nederlands taalbestand: na de eerste keer offline beschikbaar

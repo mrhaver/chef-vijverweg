@@ -9,6 +9,7 @@ import { useHouseholdId } from '../lib/auth';
 import { formatQuantity, parseQuantity } from '../lib/quantity';
 import { CATEGORIES, UNITS } from '../lib/types';
 import { useAsync } from '../lib/useAsync';
+import { t } from '../i18n';
 
 interface Props {
   initial: RecipeDraft;
@@ -48,7 +49,7 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
     e.preventDefault();
     for (const l of lines) {
       if (l.qtyText.trim() && parseQuantity(l.qtyText) == null) {
-        setError(`Hoeveelheid "${l.qtyText}" bij ${l.name || 'een ingrediënt'} begrijp ik niet. Gebruik bv. 250, 1,5 of 1/2.`);
+        setError(t('Hoeveelheid "{qty}" bij {name} begrijp ik niet. Gebruik bv. 250, 1,5 of 1/2.', { qty: l.qtyText, name: l.name || t('een ingrediënt') }));
         return;
       }
     }
@@ -75,18 +76,18 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
     <main className="page">
       <form className="stack" onSubmit={submit}>
         <header className="row between">
-          <button type="button" className="link" onClick={() => navigate(-1)}>Annuleren</button>
+          <button type="button" className="link" onClick={() => navigate(-1)}>{t('Annuleren')}</button>
           <button className="primary" disabled={busy || !draft.title.trim()}>
-            {busy ? 'Opslaan…' : 'Opslaan'}
+            {busy ? t('Opslaan…') : t('Opslaan')}
           </button>
         </header>
-        <h1>{recipeId ? 'Recept bewerken' : 'Nieuw recept'}</h1>
+        <h1>{recipeId ? t('Recept bewerken') : t('Nieuw recept')}</h1>
         {(initial.notice || initial.rawText) && (
           <div className="notice stack">
-            <span>{initial.notice ?? 'Ingevuld vanaf je foto. Controleer alles even: tekstherkenning maakt soms foutjes.'}</span>
+            <span>{initial.notice ?? t('Ingevuld vanaf je foto. Controleer alles even: tekstherkenning maakt soms foutjes.')}</span>
             {initial.rawText && (
               <details>
-                <summary>Herkende tekst bekijken</summary>
+                <summary>{t('Herkende tekst bekijken')}</summary>
                 <pre className="raw-text">{initial.rawText}</pre>
               </details>
             )}
@@ -95,16 +96,16 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
 
         <section className="card stack">
           <label>
-            Titel
-            <input required value={draft.title} onChange={(e) => set('title', e.target.value)} placeholder="bv. Pasta pesto met kip" />
+            {t('Titel')}
+            <input required value={draft.title} onChange={(e) => set('title', e.target.value)} placeholder={t('bv. Pasta pesto met kip')} />
           </label>
           <label>
-            Korte omschrijving
+            {t('Korte omschrijving')}
             <textarea rows={2} value={draft.description ?? ''} onChange={(e) => set('description', e.target.value)} />
           </label>
           <div className="row">
             <label className="grow">
-              Personen
+              {t('Personen')}
               <input
                 type="number"
                 min={1}
@@ -119,7 +120,7 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
               />
             </label>
             <label className="grow">
-              Bereidingstijd (min)
+              {t('Bereidingstijd (min)')}
               <input
                 type="number"
                 min={0}
@@ -130,13 +131,13 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
             </label>
           </div>
           <div className="field">
-            <span className="field-label">Labels</span>
-            <TagInput value={draft.tags ?? []} onChange={(t) => set('tags', t)} suggestions={allTags ?? []} placeholder="bv. pasta (Enter om toe te voegen)" />
+            <span className="field-label">{t('Labels')}</span>
+            <TagInput value={draft.tags ?? []} onChange={(tags) => set('tags', tags)} suggestions={allTags ?? []} placeholder={t('bv. pasta (Enter om toe te voegen)')} />
           </div>
         </section>
 
         <section className="card stack">
-          <h2>Ingrediënten</h2>
+          <h2>{t('Ingrediënten')}</h2>
           <datalist id="ingredient-names">
             {allIngredients?.map((i) => <option key={i.id} value={i.name} />)}
           </datalist>
@@ -146,22 +147,22 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
           {lines.map((l) => (
             <div key={l.key} className="ing-line">
               <div className="row">
-                <input className="grow" list="ingredient-names" placeholder="Ingrediënt" value={l.name} onChange={(e) => onIngredientName(l.key, e.target.value)} aria-label="Ingrediënt" />
-                <button type="button" className="icon" aria-label="Verwijderen" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>
+                <input className="grow" list="ingredient-names" placeholder={t('Ingrediënt')} value={l.name} onChange={(e) => onIngredientName(l.key, e.target.value)} aria-label={t('Ingrediënt')} />
+                <button type="button" className="icon" aria-label={t('Verwijderen')} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>
                   <X size={18} />
                 </button>
               </div>
               <div className="row">
-                <input className="qty small" inputMode="decimal" placeholder="250" value={l.qtyText} onChange={(e) => setLine(l.key, { qtyText: e.target.value })} aria-label="Hoeveelheid" />
-                <input className="unit small" list="units" placeholder="g" value={l.unit ?? ''} onChange={(e) => setLine(l.key, { unit: e.target.value })} aria-label="Eenheid" />
-                <input className="grow small" placeholder="Opmerking" value={l.note ?? ''} onChange={(e) => setLine(l.key, { note: e.target.value })} aria-label="Opmerking" />
+                <input className="qty small" inputMode="decimal" placeholder="250" value={l.qtyText} onChange={(e) => setLine(l.key, { qtyText: e.target.value })} aria-label={t('Hoeveelheid')} />
+                <input className="unit small" list="units" placeholder="g" value={l.unit ?? ''} onChange={(e) => setLine(l.key, { unit: e.target.value })} aria-label={t('Eenheid')} />
+                <input className="grow small" placeholder={t('Opmerking')} value={l.note ?? ''} onChange={(e) => setLine(l.key, { note: e.target.value })} aria-label={t('Opmerking')} />
               </div>
               {l.name.trim() && known(l.name) && (
-                <span className="known-ing"><Check size={14} /> Staat al in je ingrediëntenlijst</span>
+                <span className="known-ing"><Check size={14} /> {t('Staat al in je ingrediëntenlijst')}</span>
               )}
               {l.name.trim() && !known(l.name) && (
                 <label className="new-ing">
-                  Nieuw ingrediënt, afdeling:
+                  {t('Nieuw ingrediënt, afdeling:')}
                   <select className="small" value={l.category ?? 'Overig'} onChange={(e) => setLine(l.key, { category: e.target.value })}>
                     {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
                   </select>
@@ -169,27 +170,27 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
               )}
             </div>
           ))}
-          <button type="button" onClick={() => setLines((ls) => [...ls, emptyLine()])}><Plus size={18} /> Ingrediënt</button>
+          <button type="button" onClick={() => setLines((ls) => [...ls, emptyLine()])}><Plus size={18} /> {t('Ingrediënt')}</button>
         </section>
 
         <section className="card stack">
-          <h2>Bereiding</h2>
+          <h2>{t('Bereiding')}</h2>
           <StepsEditor value={draft.steps} onChange={(steps) => set('steps', steps)} />
         </section>
 
         <section className="card stack">
-          <h2>Extra</h2>
+          <h2>{t('Extra')}</h2>
           <label>
-            Bron
-            <input value={draft.source ?? ''} onChange={(e) => set('source', e.target.value)} placeholder="bv. Boek 'Koken met Oma', p. 12 of een link" />
+            {t('Bron')}
+            <input value={draft.source ?? ''} onChange={(e) => set('source', e.target.value)} placeholder={t("bv. Boek 'Koken met Oma', p. 12 of een link")} />
           </label>
           <label>
-            Link naar foto (optioneel)
+            {t('Link naar foto (optioneel)')}
             <input type="url" value={draft.image_url ?? ''} onChange={(e) => set('image_url', e.target.value)} placeholder="https://…" />
           </label>
         </section>
         {error && <p className="error">{error}</p>}
-        <button className="primary full" disabled={busy || !draft.title.trim()}>Opslaan</button>
+        <button className="primary full" disabled={busy || !draft.title.trim()}>{t('Opslaan')}</button>
       </form>
     </main>
   );

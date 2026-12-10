@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kom d’r gezellig bij op Recepkes</title>
+    <meta name="description" content="Ge zijt uitgenodigd voor een huishouden op Recepkes. Samen recepkes bewaren, boodschappen doen en ’t weekmenu plannen." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Recepkes" />
+    <meta property="og:title" content="Kom d’r gezellig bij op Recepkes" />
+    <meta property="og:description" content="Ge zijt uitgenodigd voor een huishouden op Recepkes. Samen recepkes bewaren, boodschappen doen en ’t weekmenu plannen." />
+    <meta property="og:image" content="https://app.recepkes.nl/icon-192.png" />
+    <meta property="og:image:width" content="192" />
+    <meta property="og:image:height" content="192" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="theme-color" content="#2f6b4f" />
+    <link rel="icon" href="../icon.svg" type="image/svg+xml" />
+    <script>
+      // Deze pagina is er voor het linkvoorbeeld (WhatsApp e.d.); mensen gaan meteen door naar de app.
+      var q = new URLSearchParams(location.search);
+      location.replace('../#/' + 'meedoen/' + encodeURIComponent(q.get('code') || ''));
+    </script>
+  </head>
+  <body style="font-family: system-ui, sans-serif; text-align: center; padding: 40px; color: #2f6b4f">
+    <p><a href="../">Naar de uitnodiging</a></p>
+  </body>
+</html>
