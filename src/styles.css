@@ -107,7 +107,7 @@ button.icon { min-width: 44px; padding: 0; border: none; background: none; color
 
 /* Tabbalk: zwevende glazen balk, alleen icoontjes (tekst blijft voor schermlezers) */
 .tabbar {
-  position: fixed; z-index: 10;
+  position: fixed; z-index: 10; overflow: hidden;
   left: 14px; right: 14px; max-width: 460px; margin: 0 auto;
   bottom: var(--tabbar-offset);
   display: flex; padding: 0 6px;
@@ -585,7 +585,15 @@ select.inline-select { width: auto; }
 .inline-icon { vertical-align: -3px; margin-left: 4px; color: var(--green); }
 .tabbar a { border-radius: 999px; margin: 6px 2px; height: calc(var(--tabbar-h) - 12px); }
 .tabbar a svg { width: 26px; height: 26px; margin-bottom: 0; }
-.tabbar a.active { background: rgba(47, 107, 79, 0.13); }
+.tabbar a { position: relative; z-index: 1; }
+.tab-indicator {
+  position: absolute; left: 0; top: 6px; height: calc(var(--tabbar-h) - 12px); width: var(--ind-w, 0);
+  border-radius: 999px; background: rgba(47, 107, 79, 0.13); opacity: 0; pointer-events: none;
+  transform: translateX(var(--ind-x, 0)); transition: transform 0.4s cubic-bezier(0.3, 1.2, 0.5, 1), width 0.4s cubic-bezier(0.3, 1.2, 0.5, 1), opacity 0.2s;
+}
+.tabbar.has-active .tab-indicator { opacity: 1; }
+.tabbar.no-anim .tab-indicator { transition: none; }
+@media (prefers-reduced-motion: reduce) { .tab-indicator { transition: opacity 0.2s; } }
 /* Tablet en desktop: chatbalk even breed als de berichten, menu als compacte pil eronder */
 @media (min-width: 600px) {
   .tabbar { max-width: 340px; }

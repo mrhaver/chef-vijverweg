@@ -1,6 +1,6 @@
 import { LoadingScreen } from './components/Loading';
 import { InstallBanner } from './components/Install';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Menu } from 'lucide-react';
 import { useAuth } from './lib/auth';
@@ -71,10 +71,37 @@ function useTransitionClass(path: string): string {
   return cls.current;
 }
 
+/** Eén groen bolletje dat soepel naar het actieve tabblad schuift (links of rechts) in plaats van te verspringen. */
+function useTabIndicator(pathname: string, count: number) {
+  const ref = useRef<HTMLElement>(null);
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    const bar = ref.current;
+    if (!bar) return;
+    const place = () => {
+      const active = bar.querySelector<HTMLElement>('a.active');
+      bar.style.setProperty('--ind-x', `${active?.offsetLeft ?? 0}px`);
+      bar.style.setProperty('--ind-w', `${active?.offsetWidth ?? 0}px`);
+      bar.classList.toggle('has-active', Boolean(active));
+    };
+    if (first.current) {
+      // eerste keer: zonder animatie op zijn plek zetten
+      bar.classList.add('no-anim');
+      place();
+      requestAnimationFrame(() => bar.classList.remove('no-anim'));
+      first.current = false;
+    } else place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [pathname, count]);
+  return ref;
+}
+
 function Shell() {
   const { pathname } = useLocation();
   const transition = useTransitionClass(pathname);
   const nav = useNav();
+  const tabbar = useTabIndicator(pathname, nav.length);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
@@ -100,7 +127,8 @@ function Shell() {
           <Route path="*" element={<Navigate to="/chef" replace />} />
         </Routes>
       </div>
-      <nav className="tabbar">
+      <nav className="tabbar" ref={tabbar}>
+        <span className="tab-indicator" aria-hidden="true" />
         {nav.map((item) => (
           <NavLink key={item.id} to={item.path} aria-label={item.label()}><item.icon /><span className="tab-label">{item.label()}</span></NavLink>
         ))}
