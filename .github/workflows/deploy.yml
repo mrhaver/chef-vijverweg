@@ -37,7 +37,8 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
-          VITE_BASE: /${{ github.event.repository.name }}/
+          # Relatieve paden: dezelfde build werkt op mrhaver.github.io/chef-vijverweg/ en op recepkes.nl/
+          VITE_BASE: ./
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
