@@ -318,3 +318,83 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  release:
+    name: Release notes en tag
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Versie en release notes bepalen
+        id: notes
+        run: |
+          set -euo pipefail
+          git fetch -q --tags --force
+          prev=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          if [ -n "$prev" ] && [ "$(git rev-parse "$prev^{commit}")" = "$(git rev-parse HEAD)" ]; then
+            echo "Deze versie is al uitgebracht als $prev."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          base="v$(TZ=Europe/Amsterdam date +%Y.%m.%d)"
+          n=1
+          while git rev-parse -q --verify "refs/tags/$base.$n" > /dev/null; do n=$((n + 1)); done
+          version="$base.$n"
+          url="https://github.com/$GITHUB_REPOSITORY"
+          {
+            echo "## $version ($(TZ=Europe/Amsterdam date '+%-d-%-m-%Y %H:%M'))"
+            echo
+            git log --no-merges --format="- %s ([%h]($url/commit/%H))" ${prev:+"$prev..HEAD"}
+            echo
+            if [ -n "$prev" ]; then echo "[Alle wijzigingen sinds $prev]($url/compare/$prev...$version)"; echo; fi
+          } > notes.md
+          cat notes.md
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Tag zetten
+        if: steps.notes.outputs.skip == 'false'
+        env:
+          VERSION: ${{ steps.notes.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$VERSION" -F notes.md
+          git push origin "$VERSION"
+
+      - name: Release notes in de wiki zetten
+        if: steps.notes.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.notes.outputs.version }}
+        run: |
+          set -euo pipefail
+          if ! git clone -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki 2> /dev/null; then
+            echo "::warning::Wiki niet bereikbaar. Zet hem aan (Settings → Features → Wikis) en maak één eerste pagina; release notes staan wel bij de tag $VERSION."
+            exit 0
+          fi
+          cd wiki
+          page="Release-notes.md"
+          {
+            echo "# Release notes"
+            echo
+            echo "Elke uitrol naar productie (https://app.recepkes.nl), nieuwste bovenaan."
+            echo
+            cat ../notes.md
+            [ -f "$page" ] && sed '1,/^## /{/^## /!d}' "$page"
+          } > new.md
+          mv new.md "$page"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$page"
+          git commit -q -m "Release notes $VERSION"
+          git push -q
+          echo "Bijgewerkt: https://github.com/${GITHUB_REPOSITORY}/wiki/Release-notes"

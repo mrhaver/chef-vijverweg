@@ -10,6 +10,9 @@ Antwoord de gebruiker in het **Nederlands**.
   **tenzij** de eigenaar zegt dat het alleen naar beta moet. Dan niet naar `main` pushen, maar overleggen.
 - Push met `git -c push.negotiate=true push origin main`, auteur `mrhaver <mrhaver@users.noreply.github.com>`.
 - Volg de run met `gh run watch` / `gh run view --log` en meld het resultaat.
+- **Release notes:** na elke productie-uitrol zet de workflow een tag `vJJJJ.MM.DD.N` en schrijft de commit-titels
+  sinds de vorige tag naar de wiki-pagina *Release-notes*. Schrijf commit-titels daarom als korte, begrijpelijke
+  Nederlandse zin over wat er voor de gebruiker verandert (bv. "Chefke: recept van foto of link").
 - De eerste gebruiker in beta wordt automatisch beheerder; huishoudens van beheerders krijgen daar Chef-kok.
 
 ## Stack
