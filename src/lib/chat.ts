@@ -30,6 +30,8 @@ export interface ChatMessage {
   /** Acties die de gebruiker al heeft uitgevoerd (index in actions) */
   done?: number[];
   error?: boolean;
+  /** Doorgegeven aan de beheerder (door Chef zelf of via de knop) */
+  reported?: boolean;
 }
 
 const MAX_STORED = 40;
@@ -58,8 +60,11 @@ export class ChatError extends Error {
   }
 }
 
-export async function sendChat(history: ChatMessage[]): Promise<{ reply: string; actions: ChatAction[]; quota: AiQuota | null }> {
-  const messages = history.filter((m) => !m.error).map((m) => ({ role: m.role, text: m.text || (m.actions?.length ? '(voorstel getoond)' : '') }));
+const forServer = (history: ChatMessage[]) =>
+  history.filter((m) => !m.error).map((m) => ({ role: m.role, text: m.text || (m.actions?.length ? '(voorstel getoond)' : '') }));
+
+export async function sendChat(history: ChatMessage[]): Promise<{ reply: string; actions: ChatAction[]; quota: AiQuota | null; reported: boolean }> {
+  const messages = forServer(history);
   const { data, error } = await supabase.functions.invoke('chef-chat', { body: { messages, lang: getLang() } });
   if (error) {
     if (error instanceof FunctionsHttpError) {
@@ -69,7 +74,13 @@ export async function sendChat(history: ChatMessage[]): Promise<{ reply: string;
     }
     throw new ChatError(t('De AI-functie is niet bereikbaar. Controleer je internetverbinding.'), 'unavailable');
   }
-  return { reply: data?.reply ?? '', actions: Array.isArray(data?.actions) ? data.actions : [], quota: data?.quota ?? null };
+  return { reply: data?.reply ?? '', actions: Array.isArray(data?.actions) ? data.actions : [], quota: data?.quota ?? null, reported: data?.reported === true };
+}
+
+/** "Hier kwam ik niet uit": het gesprek tot en met dit bericht doorgeven aan de beheerder. */
+export async function reportChat(history: ChatMessage[], reason: string) {
+  const { error } = await supabase.rpc('report_chat', { p_messages: forServer(history).slice(-16), p_reason: reason.trim() || null });
+  if (error) throw new Error(error.message);
 }
 
 /** Waar een open_page-actie naartoe gaat */

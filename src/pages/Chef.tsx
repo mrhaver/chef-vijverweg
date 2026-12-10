@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CalendarPlus, Check, ChefHat, RotateCcw, Send, ShoppingCart, Utensils } from 'lucide-react';
+import { CalendarPlus, Check, ChefHat, Flag, RotateCcw, Send, ShoppingCart, Utensils } from 'lucide-react';
 import { useAuth, useHouseholdId } from '../lib/auth';
 import { addMeal, addShoppingItem, getAiQuota, listShopping, type AiQuota } from '../lib/api';
-import { loadChat, pagePath, saveChat, sendChat, type ChatAction, type ChatMessage, type ChatRecipe } from '../lib/chat';
+import { loadChat, pagePath, reportChat, saveChat, sendChat, type ChatAction, type ChatMessage, type ChatRecipe } from '../lib/chat';
 import type { RecipeDraft } from '../import';
 import { plural, t } from '../i18n';
 
@@ -43,7 +43,7 @@ export default function Chef() {
     setBusy(true);
     try {
       const res = await sendChat(next);
-      setMessages((m) => [...m, { id: newId(), role: 'assistant', text: res.reply, actions: res.actions }]);
+      setMessages((m) => [...m, { id: newId(), role: 'assistant', text: res.reply, actions: res.actions, reported: res.reported }]);
       if (res.quota) setQuota(res.quota);
     } catch (e) {
       setMessages((m) => [...m, { id: newId(), role: 'assistant', text: (e as Error).message, error: true }]);
@@ -54,6 +54,18 @@ export default function Chef() {
 
   function markDone(id: string, index: number) {
     setMessages((ms) => ms.map((m) => (m.id === id ? { ...m, done: [...(m.done ?? []), index] } : m)));
+  }
+
+  async function report(id: string) {
+    const reason = prompt(t('Wat wilde je doen? (mag leeg blijven)'));
+    if (reason === null) return;
+    const upTo = messages.slice(0, messages.findIndex((m) => m.id === id) + 1);
+    try {
+      await reportChat(upTo, reason);
+      setMessages((ms) => ms.map((m) => (m.id === id ? { ...m, reported: true } : m)));
+    } catch (e) {
+      alert((e as Error).message);
+    }
   }
 
   function onSubmit(e: FormEvent) {
@@ -92,6 +104,11 @@ export default function Chef() {
             {m.actions?.map((a, i) => (
               <ActionCard key={i} action={a} done={m.done?.includes(i) ?? false} onDone={() => markDone(m.id, i)} />
             ))}
+            {m.role === 'assistant' && (
+              m.reported
+                ? <span className="muted small report-done"><Check size={14} /> {t('Doorgegeven, bedankt!')}</span>
+                : <button className="link small report-btn" onClick={() => report(m.id)}><Flag size={13} /> {t('Hier kwam ik niet uit')}</button>
+            )}
           </div>
         ))}
         {busy && <div className="bubble assistant typing">{t('Chef denkt na…')}</div>}

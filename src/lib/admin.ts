@@ -67,3 +67,61 @@ export async function listPlans(): Promise<Plan[]> {
 export async function setPlan(householdId: string, plan: string) {
   await rpc('admin_set_plan', { p_household: householdId, p_plan: plan });
 }
+
+// ---------- Chat-meldingen en lessen voor Chef ----------
+export interface ChatReport {
+  id: number;
+  created_at: string;
+  source: 'ai' | 'gebruiker';
+  reason: string | null;
+  messages: { role: 'user' | 'assistant'; text: string }[];
+  status: 'open' | 'afgehandeld';
+  admin_note: string | null;
+}
+
+export interface ChefLesson {
+  id: number;
+  text: string;
+  active: boolean;
+}
+
+export async function listReports(status: 'open' | 'afgehandeld'): Promise<ChatReport[]> {
+  const { data, error } = await supabase.from('chat_reports').select('*').eq('status', status).order('created_at', { ascending: false }).limit(100);
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+export async function setReportStatus(id: number, status: 'open' | 'afgehandeld') {
+  const { error } = await supabase.from('chat_reports').update({ status }).eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
+/** Meldingen als platte tekst, om te plakken in een gesprek met Claude. */
+export function reportsAsText(reports: ChatReport[]): string {
+  return reports
+    .map((r) => [
+      `## Melding ${r.id} (${new Date(r.created_at).toLocaleString('nl-NL')}, ${r.source === 'ai' ? 'gemeld door Chef' : 'gemeld door gebruiker'})`,
+      r.reason ? `Reden: ${r.reason}` : '',
+      ...r.messages.map((m) => `${m.role === 'user' ? 'Gebruiker' : 'Chef'}: ${m.text}`),
+    ].filter(Boolean).join('\n'))
+    .join('\n\n');
+}
+
+export async function listLessons(): Promise<ChefLesson[]> {
+  const { data, error } = await supabase.from('chef_lessons').select('id,text,active').order('id');
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+export async function saveLesson(lesson: Partial<ChefLesson> & { text: string }) {
+  const row = { text: lesson.text.trim(), active: lesson.active ?? true };
+  const { error } = lesson.id
+    ? await supabase.from('chef_lessons').update(row).eq('id', lesson.id)
+    : await supabase.from('chef_lessons').insert(row);
+  if (error) throw new Error(error.message);
+}
+
+export async function deleteLesson(id: number) {
+  const { error } = await supabase.from('chef_lessons').delete().eq('id', id);
+  if (error) throw new Error(error.message);
+}

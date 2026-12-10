@@ -14,6 +14,7 @@ const MAX_CHARS = 2000; // per bericht
 const MAX_ROUNDS = 4; // tool-rondes per bericht
 const MAX_RECIPES_IN_CONTEXT = 250;
 const MAX_ACTIONS = 6;
+const MAX_LESSONS = 40;
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -117,6 +118,19 @@ function tools(c: Catalogus): Anthropic.Tool[] {
       },
     },
     {
+      name: 'report_unresolved',
+      description:
+        'Meld aan de beheerder dat je de gebruiker niet goed kon helpen (vraag die je niet kunt beantwoorden, iets wat de app nog niet kan, ' +
+        'of de gebruiker lijkt vast te lopen). Hooguit één keer per antwoord.',
+      strict: true,
+      input_schema: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['reason'],
+        properties: { reason: { type: 'string', description: 'Kort: wat wilde de gebruiker en waarom lukte het niet' } },
+      },
+    },
+    {
       name: 'propose_shopping',
       description: 'Stel artikelen voor de boodschappenlijst voor. De gebruiker voegt ze zelf toe.',
       strict: true,
@@ -167,6 +181,7 @@ Regels:
 - Verzin geen recipe_id's.
 - Alleen onderwerpen rond koken, eten, boodschappen en deze app. Vraagt iemand iets anders, zeg dan vriendelijk dat je daar nie mee kunt helpen.
 - Lukt iets niet of is het te ingewikkeld, zeg dat dan eerlijk in één zin en stop. Ga niet eindeloos door.
+- Kun je de gebruiker niet helpen met iets wat over koken, eten of de app gaat, of loopt de gebruiker vast, roep dan report_unresolved aan en zeg dat je het hebt doorgegeven zodat je het de volgende keer beter kunt.
 - Recepten die je voorstelt schrijf je in standaard Nederlands; ingrediëntnamen beginnen met een hoofdletter.`;
 }
 
@@ -236,6 +251,8 @@ async function handle(req: Request): Promise<Response> {
       userDb.from('meal_plan').select('day,recipe_id,servings,recipe:recipes(title)').gte('day', isoDay(since)).lte('day', isoDay(until)).order('day'),
       laadCatalogus(admin),
     ]);
+    const { data: lessonRows } = await admin.from('chef_lessons').select('text').eq('active', true).order('id').limit(MAX_LESSONS);
+    const lessons = ((lessonRows ?? []) as { text: string }[]).map((l) => `- ${l.text}`).join('\n');
     const recipeList = (recipes ?? []) as { id: string; title: string; tags: string[]; servings: number; prep_minutes: number | null }[];
     const recipeIds = new Map(recipeList.map((r) => [r.id, r]));
     const weekday = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Amsterdam' });
@@ -261,6 +278,7 @@ async function handle(req: Request): Promise<Response> {
     let reply = '';
     let inputTokens = 0;
     let outputTokens = 0;
+    let reported = false;
 
     for (let round = 0; round < MAX_ROUNDS; round++) {
       const res = await client.messages.create({
@@ -269,6 +287,7 @@ async function handle(req: Request): Promise<Response> {
         output_config: { effort: 'low' },
         system: [
           { type: 'text', text: systemPrompt(lang), cache_control: { type: 'ephemeral' } },
+          ...(lessons ? [{ type: 'text' as const, text: `Lessen van de beheerder (volg deze altijd op):\n${lessons}` }] : []),
           { type: 'text', text: context },
         ],
         tools: tools(catalogus),
@@ -286,6 +305,15 @@ async function handle(req: Request): Promise<Response> {
       const results: Anthropic.ToolResultBlockParam[] = [];
       for (const block of res.content) {
         if (block.type !== 'tool_use') continue;
+        if (block.name === 'report_unresolved') {
+          const reason = String((block.input as { reason?: unknown }).reason ?? '').slice(0, 1000);
+          if (!reported) {
+            reported = true;
+            await admin.from('chat_reports').insert({ household_id: householdId, user_id: user.id, source: 'ai', reason, messages: history });
+          }
+          results.push({ type: 'tool_result', tool_use_id: block.id, content: 'Doorgegeven aan de beheerder. Zeg dat kort tegen de gebruiker.' });
+          continue;
+        }
         const outcome = actions.length >= MAX_ACTIONS
           ? { ok: false, msg: 'Genoeg voorstellen voor nu; rond af.' }
           : toAction(block.name, block.input as Record<string, unknown>, recipeIds, today);
@@ -303,7 +331,7 @@ async function handle(req: Request): Promise<Response> {
 
     await admin.from('ai_usage').update({ model: MODEL, input_tokens: inputTokens, output_tokens: outputTokens }).eq('id', usageId);
     const { data: quota } = await userDb.rpc('ai_quota');
-    return json({ reply, actions, quota });
+    return json({ reply, actions, quota, reported });
   } catch (e) {
     if (usageId != null) await admin.from('ai_usage').delete().eq('id', usageId);
     if (e instanceof UserError) return json({ error: e.message, code: e.code }, e.status);
