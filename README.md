@@ -35,13 +35,12 @@ Werkt als "app" op je beginscherm (PWA) en wordt gratis gehost op GitHub Pages, 
 1. Zet de Project URL en de **publishable key** in `.env.production` (de *secret key* nooit!).
 2. Repo → **Settings → Pages** → bij *Source* kies **GitHub Actions**.
 3. Ga naar **Actions** → *Publiceren (database, functions en app)* → **Run workflow** (daarna gebeurt dit vanzelf bij elke wijziging).
-4. De app staat op **https://recepkes.nl** (eigen domein, zie hieronder) en ook nog op `https://mrhaver.github.io/chef-vijverweg/`, dat doorstuurt naar het eigen domein.
+4. De app staat op **https://app.recepkes.nl** (eigen domein, zie hieronder) en ook nog op `https://mrhaver.github.io/chef-vijverweg/`, dat doorstuurt naar het eigen domein.
 
 **Eigen domein:** de app gebruikt relatieve paden (`VITE_BASE=./`), dus dezelfde build werkt op beide adressen.
-DNS bij de registrar: A-records voor `recepkes.nl` naar `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
-(en AAAA naar `2606:50c0:8000::153` t/m `2606:50c0:8003::153`), plus een CNAME `www` → `mrhaver.github.io`.
-Daarna repo → **Settings → Pages → Custom domain**: `recepkes.nl` en *Enforce HTTPS* aan.
-In Supabase onder **Authentication → URL Configuration**: *Site URL* `https://recepkes.nl` en `https://recepkes.nl/**` bij de *Redirect URLs*.
+DNS bij de registrar: een CNAME `app` → `mrhaver.github.io`.
+Daarna repo → **Settings → Pages → Custom domain**: `app.recepkes.nl` en *Enforce HTTPS* aan.
+In Supabase onder **Authentication → URL Configuration**: *Site URL* `https://app.recepkes.nl` en `https://app.recepkes.nl/**` bij de *Redirect URLs*.
 
 > Gratis GitHub Pages vereist een openbare repo. Dat is veilig: je recepten staan niet in de code
 > maar in Supabase, beschermd per huishouden. De *publishable key* is bedoeld om openbaar te zijn.
