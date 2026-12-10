@@ -393,9 +393,9 @@ async function handle(req: Request): Promise<Response> {
     // 2. Plek binnen de daglimiet reserveren
     const { data: id, error: quotaError } = await admin.rpc('reserve_ai', { p_household: householdId, p_user: user.id, p_kind: 'recipe_url' });
     if (quotaError) {
-      if (quotaError.message.includes('DAGLIMIET')) {
+      if (/DAGLIMIET|GEENTOEGANG/.test(quotaError.message)) {
         // Zonder AI terugvallen op de receptgegevens van de site zelf, als die er zijn
-        throw new UserError(quotaError.message.replace(/^.*DAGLIMIET:\s*/, ''), 'limit', 429,
+        throw new UserError(quotaError.message.replace(/^.*(DAGLIMIET|GEENTOEGANG):\s*/, ''), 'limit', 429,
           jsonLd ? { fallback: { ...simpleFromJsonLd(jsonLd), image_url: imageUrl, source: finalUrl.toString() } } : {});
       }
       throw new Error(quotaError.message);

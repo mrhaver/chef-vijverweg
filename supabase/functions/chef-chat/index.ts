@@ -238,6 +238,7 @@ async function handle(req: Request): Promise<Response> {
     const { data: id, error: quotaError } = await admin.rpc('reserve_ai', { p_household: householdId, p_user: user.id, p_kind: 'chat' });
     if (quotaError) {
       if (quotaError.message.includes('DAGLIMIET')) throw new UserError(quotaError.message.replace(/^.*DAGLIMIET:\s*/, ''), 'limit', 429);
+      if (quotaError.message.includes('GEENTOEGANG')) throw new UserError(quotaError.message.replace(/^.*GEENTOEGANG:\s*/, ''), 'not_in_plan', 403);
       throw new Error(quotaError.message);
     }
     usageId = id as number;

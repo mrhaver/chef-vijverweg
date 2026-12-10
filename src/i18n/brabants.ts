@@ -327,4 +327,12 @@ export const brabants: Record<string, string> = {
   'Wat wilde je doen? (mag leeg blijven)': 'Wa wilde gij doen? (mag leeg blijven)',
   'Doorgegeven, bedankt!': 'Doorgegeven, merci!',
   'Hier kwam ik niet uit': 'Hier kwam ik nie uit',
+  'Hoi {name}!': 'Hoi {name}!',
+  'Hoi!': 'Hoi!',
+  'Chat met Chef zit niet in jouw abonnement ({plan}). Met Hulpkok of Chef-kok help ik je met weekmenu’s, ideeën en recepten.':
+    'Kletsen mee Chefke zit nie in oew abonnement ({plan}). Mee Hulpkok of Chef-kok help ik oe mee weekmenu’s, ideeën en recepkes.',
+  'Wat wil je doen?': 'Wa wilde gij doen?',
+  'Recept toevoegen': 'Recepke toevoegen',
+  'Weekmenu maken': 'Weekmenu maken',
+  Boodschappenlijst: 'Boodschappenlijst',
 };

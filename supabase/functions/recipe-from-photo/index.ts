@@ -157,8 +157,9 @@ async function handle(req: Request): Promise<Response> {
   const admin = createClient(url, serviceKey);
   const { data: usageId, error: quotaError } = await admin.rpc('reserve_ai_photo', { p_household: householdId, p_user: user.id });
   if (quotaError) {
-    const limit = quotaError.message.includes('DAGLIMIET');
-    return json({ error: quotaError.message.replace(/^.*DAGLIMIET:\s*/, ''), code: limit ? 'limit' : 'quota_error' }, limit ? 429 : 500);
+    // Daglimiet of niet in het abonnement: de app valt dan terug op tekstherkenning op de telefoon
+    const limit = /DAGLIMIET|GEENTOEGANG/.test(quotaError.message);
+    return json({ error: quotaError.message.replace(/^.*(DAGLIMIET|GEENTOEGANG):\s*/, ''), code: limit ? 'limit' : 'quota_error' }, limit ? 429 : 500);
   }
   const cancel = () => admin.from('ai_usage').delete().eq('id', usageId);
 

@@ -5,6 +5,7 @@ import { MAX_NAV, NAV_ITEMS, setNav, useNav } from '../lib/nav';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { useAsync } from '../lib/useAsync';
+import { getAiQuota } from '../lib/api';
 import { inviteUrl } from '../lib/links';
 import type { Member } from '../lib/types';
 import { getLang, LANGUAGES, setLang, t, type Lang } from '../i18n';
@@ -12,6 +13,7 @@ import { getLang, LANGUAGES, setLang, t, type Lang } from '../i18n';
 export default function Settings() {
   const { household, session, displayName } = useAuth();
   const { isAdmin } = useCatalog();
+  const { data: quota } = useAsync(getAiQuota);
   const nav = useNav();
   const inNav = (id: string) => nav.some((n) => n.id === id);
   const toggleNav = (id: (typeof NAV_ITEMS)[number]['id']) =>
@@ -57,6 +59,7 @@ export default function Settings() {
         <p>
           {t('Uitnodigingscode')}: <strong className="code">{household!.invite_code}</strong>
         </p>
+        {quota && <p>{t('Abonnement')}: <strong>{quota.plan_name}</strong></p>}
         <button onClick={shareInvite}><UserPlus size={18} /> {t('Iemand uitnodigen')}</button>
         <h3>{t('Leden')}</h3>
         <ul className="plain">

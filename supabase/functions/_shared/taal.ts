@@ -59,6 +59,7 @@ const PATRONEN: [RegExp, string][] = [
   [/^"(.+)" is geen geldig websiteadres\.$/, '"$1" is gin goei websiteadres.'],
   [/^De website gaf een fout \((\d+)\)\. Probeer het later nog eens\.$/, 'De website gaf een fout ($1). Probeer het straks nog ’s.'],
   [/^Je hebt vandaag al (\d+) (.+) gebruikt \(limiet (\d+)\)\.$/, 'Ge hebt vandaag al $1 $2 gebruikt (limiet $3). Morgen kan het weer!'],
+  [/^Dit zit niet in het abonnement (.+)\.$/, 'Da zit nie in oew abonnement $1.'],
 ];
 
 export function melding(text: string, lang: Lang): string {

@@ -75,6 +75,26 @@ export default function Chef() {
 
   const limitReached = quota?.chat_limit != null && quota.chat_remaining === 0;
 
+  if (quota?.chat_limit === 0) {
+    return (
+      <main className="page chat-page">
+        <h1 className="row"><ChefHat size={26} /> {t('Chef')}</h1>
+        <div className="chat-log">
+          <div className="bubble assistant">
+            {displayName ? t('Hoi {name}!', { name: displayName }) : t('Hoi!')}{' '}
+            {t('Chat met Chef zit niet in jouw abonnement ({plan}). Met Hulpkok of Chef-kok help ik je met weekmenu’s, ideeën en recepten.', { plan: quota.plan_name })}
+          </div>
+          <div className="bubble assistant">
+            {t('Wat wil je doen?')}
+            <Link className="button action-btn" to="/recepten/nieuw">{t('Recept toevoegen')}</Link>
+            <Link className="button action-btn" to="/weekmenu">{t('Weekmenu maken')}</Link>
+            <Link className="button action-btn" to="/boodschappen">{t('Boodschappenlijst')}</Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="page chat-page">
       <header className="row between">

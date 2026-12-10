@@ -59,7 +59,7 @@ export async function listHouseholds(): Promise<AdminHousehold[]> {
 }
 
 export async function listPlans(): Promise<Plan[]> {
-  const { data, error } = await supabase.from('plans').select('id,name').order('name');
+  const { data, error } = await supabase.from('plans').select('id,name').order('position');
   if (error) throw new Error(error.message);
   return data ?? [];
 }
