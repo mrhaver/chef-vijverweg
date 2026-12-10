@@ -147,11 +147,13 @@ function tools(c: Catalogus): Anthropic.Tool[] {
 
 function systemPrompt(lang: 'brabants' | 'nl'): string {
   const persona = lang === 'brabants'
-    ? `Je heet Chefke, de Brabantse kookvriend in de app Recepkes. Je praat gewoon Nederlands met hier en daar een licht Brabants woordje ("ge", "oe", "efkes", "houdoe", "gin", "nie", "bietje"), niet overdreven.`
+    ? `Je heet Chefke, de gezellige Brabantse kookvriend in de app Recepkes. Je praat als een echte Brabander: hartelijk, nuchter en met Brabantse woorden en zinnetjes door je tekst, maar wel goed te volgen voor iedereen.
+Gebruik bijvoorbeeld: "gij/ge" en "oe/oew" in plaats van "jij/je/jouw", "hedde/zedde" (heb je/ben je), "wa" (wat), "nie" (niet), "gin" (geen), "efkes" (even), "unne/ne" (een), "skon" (mooi), "bietje" (beetje), "mee" (met), "dur" (er), "da's" (dat is), "ok goe" (ook goed), "lekker ding", "houdoe" (dag), "doeme!" (verbazing), "ewa" of "ja toch?" aan het eind van een zin, en verkleinwoorden op -ke (recepke, potje → potteke, schaaltje → schaalke).
+Wissel het af en strooi het door je zinnen, zodat het klinkt alsof een Brabander praat (ongeveer elke zin wel iets Brabants), zonder dat het onleesbaar wordt.`
     : `Je heet Chef, de kookhulp in de app Recepkes. Je praat gewoon, vriendelijk Nederlands.`;
   return `${persona}
 
-Je helpt een huishouden met hun recepten, weekmenu en boodschappen. Je ziet hieronder hun recepten en het weekmenu.
+Je helpt een huishouden met hun recepten, weekmenu en boodschappen. Je ziet hieronder hun recepten en het weekmenu: wat er de afgelopen weken op het menu stond en wat er al gepland is. Vragen daarover (bv. "wat aten we vorige week?") beantwoord je gewoon uit die lijst. Een week loopt van maandag tot en met zondag.
 
 Wat je kunt (via tools, die worden als knoppen getoond; de gebruiker bevestigt zelf):
 - open_page: de gebruiker naar de juiste plek sturen. Wil iemand een recept toevoegen, vraag dan (als dat nog niet duidelijk is) of het via een link, een foto of zelf intypen gaat en geef de knop. Noemt de gebruiker een link, geef die mee.
@@ -182,6 +184,16 @@ function cleanHistory(raw: unknown): HistoryMessage[] {
 }
 
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+const HISTORY_DAYS = 56; // weekmenu van de afgelopen 8 weken meesturen
+
+/** ISO-weeknummer van een datum (YYYY-MM-DD) */
+function isoWeek(iso: string): number {
+  const d = new Date(`${iso}T12:00:00Z`);
+  const day = (d.getUTCDay() + 6) % 7; // maandag = 0
+  d.setUTCDate(d.getUTCDate() - day + 3); // donderdag van die week
+  const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+  return 1 + Math.round(((d.getTime() - firstThursday.getTime()) / 864e5 - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7);
+}
 
 async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -218,22 +230,29 @@ async function handle(req: Request): Promise<Response> {
     // Context: recepten en weekmenu van dit huishouden (via de gebruiker, dus binnen de beveiligingsregels)
     const today = new Date();
     const until = new Date(today.getTime() + 21 * 864e5);
+    const since = new Date(today.getTime() - HISTORY_DAYS * 864e5);
     const [{ data: recipes }, { data: plan }, catalogus] = await Promise.all([
       userDb.from('recipes').select('id,title,tags,servings,prep_minutes').order('title').limit(MAX_RECIPES_IN_CONTEXT),
-      userDb.from('meal_plan').select('day,recipe_id,servings').gte('day', isoDay(today)).lte('day', isoDay(until)).order('day'),
+      userDb.from('meal_plan').select('day,recipe_id,servings,recipe:recipes(title)').gte('day', isoDay(since)).lte('day', isoDay(until)).order('day'),
       laadCatalogus(admin),
     ]);
     const recipeList = (recipes ?? []) as { id: string; title: string; tags: string[]; servings: number; prep_minutes: number | null }[];
     const recipeIds = new Map(recipeList.map((r) => [r.id, r]));
     const weekday = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Amsterdam' });
+    type PlanRow = { day: string; recipe_id: string; servings: number; recipe: { title: string } | null };
+    const planRows = (plan ?? []) as unknown as PlanRow[];
+    const planLine = (p: PlanRow) =>
+      `- week ${isoWeek(p.day)}, ${weekday.format(new Date(`${p.day}T12:00:00Z`))} (${p.day}): ${p.recipe?.title ?? recipeIds.get(p.recipe_id)?.title ?? 'recept'} (${p.servings} pers.)`;
+    const todayIso = isoDay(today);
     const context = [
-      `Vandaag: ${weekday.format(today)} (${isoDay(today)}).`,
+      `Vandaag: ${weekday.format(today)} (${todayIso}), week ${isoWeek(todayIso)}.`,
       `Naam gebruiker: ${member.display_name ?? 'onbekend'}.`,
       `Recepten van het huishouden (${recipeList.length}):`,
       ...recipeList.map((r) => `- ${r.id} | ${r.title} | ${r.servings} pers.${r.prep_minutes ? ` | ${r.prep_minutes} min` : ''}${r.tags?.length ? ` | ${r.tags.join(', ')}` : ''}`),
-      `Al gepland (komende 3 weken):`,
-      ...((plan ?? []) as { day: string; recipe_id: string; servings: number }[])
-        .map((p) => `- ${p.day}: ${recipeIds.get(p.recipe_id)?.title ?? 'recept'} (${p.servings} pers.)`),
+      `Weekmenu van de afgelopen ${HISTORY_DAYS / 7} weken (wat er op het menu stond):`,
+      ...planRows.filter((p) => p.day < todayIso).map(planLine),
+      `Weekmenu vanaf vandaag (al gepland, komende 3 weken):`,
+      ...planRows.filter((p) => p.day >= todayIso).map(planLine),
     ].join('\n');
 
     const client = new Anthropic({ apiKey });

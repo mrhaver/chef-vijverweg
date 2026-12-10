@@ -70,6 +70,8 @@ input, textarea, select {
   min-height: 44px;
 }
 input:focus, textarea:focus, select:focus { outline: 2px solid var(--green); outline-offset: -1px; }
+input[type='checkbox'], input[type='radio'] { width: auto; min-height: 0; padding: 0; accent-color: var(--green); }
+input[type='checkbox']:focus, input[type='radio']:focus { outline: none; }
 input.small, select.small { font-size: 14px; min-height: 38px; padding: 6px 10px; }
 .search { margin-bottom: 10px; }
 
