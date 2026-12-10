@@ -112,11 +112,6 @@ button.icon { min-width: 44px; padding: 0; border: none; background: none; color
   bottom: var(--tabbar-offset);
   display: flex; padding: 0 6px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  background: rgba(255, 255, 255, 0.55);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: 0 10px 30px rgba(40, 30, 20, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.75);
 }
 .tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .tabbar a {
@@ -494,23 +489,40 @@ button.link.danger-link { color: var(--danger); flex-shrink: 0; }
 @keyframes pulse { 50% { opacity: 0.5; } }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { border-radius: 999px; padding: 8px 14px; min-height: 0; font-size: 0.92rem; background: #fff; }
-.chat-page { padding-bottom: 110px; }
-.chat-end { scroll-margin-bottom: calc(var(--tabbar-h) + var(--tabbar-offset) + 110px); }
-/* Chatbalk vast onderaan, net boven de tabbalk */
+.chat-page { padding-bottom: 76px; }
+.chat-end { scroll-margin-bottom: calc(var(--tabbar-h) + var(--tabbar-offset) + 86px); }
+/* Chatbalk: zelfde glazen pil als het menu, even breed, er net boven */
 .chat-bar {
-  position: fixed; z-index: 5; left: 0; right: 0; margin: 0 auto; max-width: 640px;
-  bottom: calc(var(--tabbar-h) + var(--tabbar-offset));
-  padding: 8px 16px 12px; background: linear-gradient(to top, var(--bg) 70%, rgba(250, 247, 242, 0));
+  position: fixed; z-index: 9; left: 14px; right: 14px; max-width: 460px; margin: 0 auto;
+  bottom: calc(var(--tabbar-offset) + var(--tabbar-h) + 8px);
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
 }
-.chat-input { display: flex; align-items: flex-end; gap: 8px; }
+.tabbar, .chat-input {
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: 0 10px 30px rgba(40, 30, 20, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+.chat-input {
+  align-self: stretch; display: flex; align-items: flex-end; gap: 2px;
+  padding: 5px; border-radius: 26px; transition: box-shadow 0.2s;
+}
+.chat-input:focus-within { box-shadow: 0 10px 30px rgba(40, 30, 20, 0.14), 0 0 0 2px rgba(47, 107, 79, 0.35); }
 .chat-input textarea {
   flex: 1; min-width: 0; resize: none; field-sizing: content;
-  height: 44px; min-height: 44px; max-height: 140px; line-height: 22px; padding: 10px 14px; border-radius: 22px;
+  height: 40px; min-height: 40px; max-height: 140px; line-height: 20px; padding: 10px 6px;
+  border: none; background: transparent; border-radius: 0;
 }
-.chat-input .icon-btn { flex: none; width: 44px; height: 44px; min-width: 44px; padding: 0; border-radius: 50%; }
+.chat-input textarea:focus { outline: none; }
+.chat-input .icon-btn { flex: none; width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; border-radius: 50%; }
+.chat-input .icon-btn.ghost { border: none; background: transparent; color: var(--muted); }
 .chat-input textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @supports (field-sizing: content) { .chat-input textarea { height: auto; } }
-.chat-quota { text-align: center; margin: 6px 0 0; font-size: 0.8rem; }
+.chat-quota {
+  margin: 0; padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; color: var(--muted);
+  background: rgba(255, 255, 255, 0.7); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
 .action-card { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; margin: 0; box-shadow: none; }
 .action-card strong { display: flex; align-items: center; gap: 6px; }
 .action-list { padding-left: 0; list-style: none; font-size: 0.92rem; }
@@ -574,3 +586,9 @@ select.inline-select { width: auto; }
 .tabbar a { border-radius: 999px; margin: 6px 2px; height: calc(var(--tabbar-h) - 12px); }
 .tabbar a svg { width: 26px; height: 26px; margin-bottom: 0; }
 .tabbar a.active { background: rgba(47, 107, 79, 0.13); }
+/* Tablet en desktop: chatbalk even breed als de berichten, menu als compacte pil eronder */
+@media (min-width: 600px) {
+  .tabbar { max-width: 340px; }
+  .chat-bar { left: 16px; right: 16px; max-width: 608px; bottom: calc(var(--tabbar-offset) + var(--tabbar-h) + 14px); }
+  .chat-page { padding-bottom: 84px; }
+}

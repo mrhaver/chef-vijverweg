@@ -23,6 +23,8 @@ export default function Chef() {
   const [busy, setBusy] = useState(false);
   const [quota, setQuota] = useState<AiQuota | null>(null);
   const limitReached = quota?.chat_limit != null && quota.chat_remaining === 0;
+  // Teller alleen tonen als je bijna door je berichten heen bent
+  const quotaLow = quota?.chat_limit != null && (quota.chat_remaining ?? 0) <= 5;
   const [progress, setProgress] = useState<string | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -94,6 +96,8 @@ export default function Chef() {
       (onProgress) => photoImporter.run(files, onProgress),
     );
   }
+
+  const lastAssistantId = [...messages].reverse().find((m) => m.role === 'assistant')?.id;
 
   function markDone(id: string, index: number) {
     setMessages((ms) => ms.map((m) => (m.id === id ? { ...m, done: [...(m.done ?? []), index] } : m)));
@@ -167,7 +171,7 @@ export default function Chef() {
             {m.actions?.map((a, i) => (
               <ActionCard key={i} action={a} done={m.done?.includes(i) ?? false} onDone={() => markDone(m.id, i)} />
             ))}
-            {m.role === 'assistant' && (
+            {m.role === 'assistant' && (m.reported || m.id === lastAssistantId) && (
               m.reported
                 ? <span className="muted small report-done"><Check size={14} /> {t('Doorgegeven, bedankt!')}</span>
                 : <button className="link small report-btn" onClick={() => report(m.id)}><Flag size={13} /> {t('Hier kwam ik niet uit')}</button>
@@ -179,6 +183,11 @@ export default function Chef() {
       </div>
 
       <div className="chat-bar">
+        {quotaLow && (
+          <p className="chat-quota">
+            {t('Nog {n} van {limit} berichten vandaag', { n: quota!.chat_remaining ?? 0, limit: quota!.chat_limit! })}
+          </p>
+        )}
         <form className="chat-input" onSubmit={onSubmit}>
           <input
             ref={fileInput}
@@ -190,7 +199,7 @@ export default function Chef() {
           />
           <button
             type="button"
-            className="icon-btn"
+            className="icon-btn ghost"
             disabled={busy}
             onClick={() => fileInput.current?.click()}
             aria-label={t('Foto van een recept sturen')}
@@ -216,11 +225,6 @@ export default function Chef() {
             <Send size={18} />
           </button>
         </form>
-        {quota?.chat_limit != null && (
-          <p className="muted small chat-quota">
-            {t('Nog {n} van {limit} berichten vandaag', { n: quota.chat_remaining ?? 0, limit: quota.chat_limit })}
-          </p>
-        )}
       </div>
     </main>
   );
