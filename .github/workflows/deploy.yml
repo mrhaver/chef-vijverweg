@@ -3,7 +3,7 @@ name: Publiceren (beta, daarna productie)
 # Bij elke push naar main:
 #   1. testen en de app bouwen
 #   2. beta: Supabase-project recepkes-beta (wordt de eerste keer aangemaakt), migraties, Edge Functions
-#      en de app op https://beta.recepkes.nl (repo mrhaver/recepkes-beta)
+#      en de app op https://beta-app.recepkes.nl (repo mrhaver/recepkes-beta)
 #   3. wachten op akkoord: de omgeving "productie" vraagt om goedkeuring (Review deployments)
 #   4. productie: versleutelde back-up, migraties, Edge Functions en de app op https://app.recepkes.nl
 # Komt er een nieuwe versie binnen terwijl een oudere nog op akkoord wacht, dan vervalt de oudere.
@@ -22,7 +22,7 @@ env:
   SUPABASE_PROJECT_REF: pmgumfcxelormzlackpa
   SUPABASE_CLI_VERSION: 3.5.0
   BETA_PROJECT_NAME: recepkes-beta
-  BETA_DOMAIN: beta.recepkes.nl
+  BETA_DOMAIN: beta-app.recepkes.nl
   BETA_REPO: mrhaver/recepkes-beta
 
 jobs:
@@ -45,7 +45,7 @@ jobs:
           path: dist
 
   beta:
-    name: Beta (beta.recepkes.nl)
+    name: Beta (beta-app.recepkes.nl)
     needs: build
     runs-on: ubuntu-latest
     concurrency:
@@ -177,14 +177,17 @@ jobs:
           cache: npm
       - run: npm ci
       - name: App bouwen voor beta
-        run: npm run build
+        # Iconen met BETA-label (alleen in deze build, niet vastgelegd in public/)
+        run: |
+          cp beta-icons/* public/
+          npm run build
         env:
           VITE_BASE: ./
           VITE_OMGEVING: beta
           VITE_SUPABASE_URL: https://${{ steps.project.outputs.ref }}.supabase.co
           VITE_SUPABASE_ANON_KEY: ${{ steps.project.outputs.key }}
 
-      - name: App publiceren op beta.recepkes.nl
+      - name: App publiceren op beta-app.recepkes.nl
         run: |
           set -euo pipefail
           cd dist

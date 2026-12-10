@@ -10,6 +10,17 @@ export default defineConfig({
   base,
   plugins: [
     react(),
+    // Beta: andere naam op het beginscherm (iPhone leest apple-mobile-web-app-title)
+    {
+      name: 'beta-html',
+      transformIndexHtml: (html: string) =>
+        beta
+          ? html
+              .replace('<title>Recepkes</title>', '<title>Recepkes beta</title>')
+              .replace('name="apple-mobile-web-app-title" content="Recepkes"', 'name="apple-mobile-web-app-title" content="Recepkes β"')
+              .replace(/name="theme-color" content="[^"]*"/, 'name="theme-color" content="#b4561d"')
+          : html,
+    },
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false, // registratie gebeurt in src/main.tsx

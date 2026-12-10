@@ -77,11 +77,11 @@ Elke push naar `main` gaat eerst naar **beta** en pas na jouw akkoord naar **pro
 
 | | Beta | Productie |
 |---|---|---|
-| App | https://beta.recepkes.nl (repo `mrhaver/recepkes-beta`, branch `gh-pages`) | https://app.recepkes.nl |
+| App | https://beta-app.recepkes.nl (repo `mrhaver/recepkes-beta`, branch `gh-pages`) | https://app.recepkes.nl |
 | Supabase | project `recepkes-beta` (wordt bij de eerste run automatisch aangemaakt) | `pmgumfcxelormzlackpa` |
 | Uitrollen | automatisch | na **Review deployments → Approve** bij de run in Actions |
 
-- De beta-app heeft een oranje **BETA**-label en heet op je beginscherm *Recepkes beta*.
+- De beta-app heeft een oranje **BETA**-label, ook op het icoon (`beta-icons/`), en heet op je beginscherm *Recepkes β*.
 - De eerste gebruiker die in beta inlogt, wordt bij de volgende uitrol beheerder; huishoudens van beheerders krijgen daar Chef-kok.
 - Wacht een oudere versie nog op akkoord als er een nieuwe binnenkomt, dan vervalt de oudere.
 - Een gepauzeerd beta-project (gratis projecten pauzeren na een week stilte) wordt bij de volgende uitrol weer aangezet.
