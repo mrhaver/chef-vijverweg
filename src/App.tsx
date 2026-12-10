@@ -15,6 +15,8 @@ import WeekMenu from './pages/WeekMenu';
 import Settings from './pages/Settings';
 import SharedRecipe from './pages/SharedRecipe';
 import JoinInvite from './pages/JoinInvite';
+import Admin from './pages/Admin';
+import { loadCatalog } from './lib/catalog';
 import { t } from './i18n';
 
 export default function App() {
@@ -71,6 +73,9 @@ function Shell() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
+  useEffect(() => {
+    loadCatalog().catch(() => {}); // lukt het niet, dan blijft de laatst bekende lijst staan
+  }, []);
   return (
     <div className="shell">
       <div className={`content ${transition}`} key={pathname}>
@@ -84,6 +89,7 @@ function Shell() {
           <Route path="/boodschappen" element={<Shopping />} />
           <Route path="/weekmenu" element={<WeekMenu />} />
           <Route path="/instellingen" element={<Settings />} />
+          <Route path="/beheer" element={<Admin />} />
           <Route path="*" element={<Navigate to="/recepten" replace />} />
         </Routes>
       </div>

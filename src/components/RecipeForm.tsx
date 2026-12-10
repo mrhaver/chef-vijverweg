@@ -7,7 +7,7 @@ import TagInput from './TagInput';
 import StepsEditor from './StepsEditor';
 import { useHouseholdId } from '../lib/auth';
 import { formatQuantity, parseQuantity } from '../lib/quantity';
-import { CATEGORIES, UNITS } from '../lib/types';
+import { useCatalog } from '../lib/catalog';
 import { useAsync } from '../lib/useAsync';
 import { t } from '../i18n';
 
@@ -26,6 +26,7 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
   const householdId = useHouseholdId();
   const navigate = useNavigate();
   const { data: allIngredients } = useAsync(listIngredients);
+  const { categories, units } = useCatalog();
   const [draft, setDraft] = useState<RecipeDraft>(initial);
   const { data: allTags } = useAsync(listTags);
   const [lines, setLines] = useState<Line[]>(initial.ingredients.length ? initial.ingredients.map(toLine) : [emptyLine()]);
@@ -142,7 +143,7 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
             {allIngredients?.map((i) => <option key={i.id} value={i.name} />)}
           </datalist>
           <datalist id="units">
-            {UNITS.filter(Boolean).map((u) => <option key={u} value={u} />)}
+            {units.filter(Boolean).map((u) => <option key={u} value={u} />)}
           </datalist>
           {lines.map((l) => (
             <div key={l.key} className="ing-line">
@@ -164,7 +165,7 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
                 <label className="new-ing">
                   {t('Nieuw ingrediënt, afdeling:')}
                   <select className="small" value={l.category ?? 'Overig'} onChange={(e) => setLine(l.key, { category: e.target.value })}>
-                    {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+                    {categories.map((c) => <option key={c}>{c}</option>)}
                   </select>
                 </label>
               )}

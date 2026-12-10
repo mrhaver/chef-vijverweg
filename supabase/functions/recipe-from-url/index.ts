@@ -3,16 +3,13 @@
 import Anthropic from 'npm:@anthropic-ai/sdk';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { taalVan, vertaalAntwoord } from '../_shared/taal.ts';
+import { laadCatalogus, type Catalogus } from '../_shared/catalogus.ts';
 
 const MODEL = 'claude-haiku-5-5';
 const MAX_PAGE_BYTES = 3_000_000;
 const MAX_TEXT_CHARS = 40_000;
 const USER_AGENT = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 
-const CATEGORIES = ['Groente & fruit', 'Vlees & vis', 'Zuivel & eieren', 'Brood & bakkerij', 'Droge waren',
-  'Kruiden & specerijen', 'Conserven & sauzen', 'Diepvries', 'Dranken', 'Overig'];
-const UNITS = ['', 'g', 'kg', 'ml', 'cl', 'dl', 'l', 'el', 'tl', 'snufje', 'scheutje', 'stuk', 'teen', 'blik', 'pak',
-  'zak', 'pot', 'fles', 'bos', 'takje', 'plak', 'kopje', 'handvol'];
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -290,7 +287,7 @@ export function linkExisting(
 // AI
 // ---------------------------------------------------------------
 const nullable = (type: string) => ({ anyOf: [{ type }, { type: 'null' }] });
-const SCHEMA = {
+const schema = ({ categories: CATEGORIES, units: UNITS }: Catalogus) => ({
   type: 'object',
   additionalProperties: false,
   required: ['is_recipe', 'title', 'description', 'servings', 'prep_minutes', 'tags', 'ingredients', 'steps'],
@@ -319,7 +316,7 @@ const SCHEMA = {
     },
     steps: { type: 'array', items: { type: 'string' } },
   },
-};
+});
 
 const SYSTEM = `Je haalt een recept uit de tekst van een webpagina of een Instagram-bericht en zet het om naar gestructureerde data in het Nederlands.
 
@@ -420,11 +417,12 @@ async function handle(req: Request): Promise<Response> {
       : `Paginatekst:\n${pageText.slice(0, MAX_TEXT_CHARS)}`;
 
     const client = new Anthropic({ apiKey });
+    const catalogus = await laadCatalogus(admin);
     const message = await client.messages.create({
       model: MODEL,
       max_tokens: 8000,
       system: SYSTEM,
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: schema(catalogus) } },
       messages: [{
         role: 'user',
         content: `Bestaande ingrediënten:\n${list || '(nog geen)'}\n\n` +

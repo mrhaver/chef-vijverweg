@@ -2,11 +2,13 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Plus } from 'lucide-react';
 import { deleteIngredient, listIngredients, upsertIngredient } from '../lib/api';
 import { useHouseholdId } from '../lib/auth';
-import { CATEGORIES, UNITS, type Ingredient } from '../lib/types';
+import { type Ingredient } from '../lib/types';
+import { categoryOrder, useCatalog } from '../lib/catalog';
 import { useAsync } from '../lib/useAsync';
 import { t } from '../i18n';
 
 export default function Ingredients() {
+  const { categories, units } = useCatalog();
   const householdId = useHouseholdId();
   const { data, error, reload } = useAsync(listIngredients);
   const [query, setQuery] = useState('');
@@ -20,8 +22,8 @@ export default function Ingredients() {
       if (q && !i.name.toLowerCase().includes(q)) continue;
       map.set(i.category, [...(map.get(i.category) ?? []), i]);
     }
-    return [...map.entries()].sort(([a], [b]) => CATEGORIES.indexOf(a as never) - CATEGORIES.indexOf(b as never));
-  }, [data, query]);
+    return [...map.entries()].sort(([a], [b]) => categoryOrder(categories, a) - categoryOrder(categories, b));
+  }, [data, query, categories]);
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -67,13 +69,13 @@ export default function Ingredients() {
           <label>
             {t('Categorie / afdeling')}
             <select value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })}>
-              {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+              {categories.map((c) => <option key={c}>{c}</option>)}
             </select>
           </label>
           <label>
             {t('Standaard eenheid')}
             <select value={editing.default_unit ?? ''} onChange={(e) => setEditing({ ...editing, default_unit: e.target.value || null })}>
-              {UNITS.map((u) => <option key={u} value={u}>{u || '—'}</option>)}
+              {units.map((u) => <option key={u} value={u}>{u || '—'}</option>)}
             </select>
           </label>
           <div className="row">

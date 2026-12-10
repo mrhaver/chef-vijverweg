@@ -1,10 +1,11 @@
 import { supabase } from './supabase';
 import { capitalize } from './text';
-import { UNITS, type Ingredient, type MealPlanEntry, type Recipe, type RecipeIngredient, type ShoppingItem } from './types';
+import { type Ingredient, type MealPlanEntry, type Recipe, type RecipeIngredient, type ShoppingItem } from './types';
 import { normalizeUnit } from '../import/parseRecipeText';
 import type { RecipeDraft } from '../import';
 import { scaleQuantity } from './quantity';
 import { t } from '../i18n';
+import { catalog } from './catalog';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function check(res: { data: any; error: { message: string } | null }): any {
@@ -36,7 +37,7 @@ export function standardUnit(unit: string | null | undefined): string | null {
   const u = unit?.trim();
   if (!u) return null;
   const norm = normalizeUnit(u) ?? u.toLowerCase();
-  return UNITS.includes(norm) ? norm : null;
+  return catalog().units.includes(norm) ? norm : null;
 }
 
 /**

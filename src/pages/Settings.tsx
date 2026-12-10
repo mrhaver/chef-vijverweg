@@ -1,4 +1,6 @@
-import { Languages, LogOut, UserPlus } from 'lucide-react';
+import { Languages, LogOut, ShieldCheck, UserPlus } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useCatalog } from '../lib/catalog';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { useAsync } from '../lib/useAsync';
@@ -8,6 +10,7 @@ import { getLang, LANGUAGES, setLang, t, type Lang } from '../i18n';
 
 export default function Settings() {
   const { household, session, displayName } = useAuth();
+  const { isAdmin } = useCatalog();
   const { data: members } = useAsync<Member[]>(async () => {
     const { data, error } = await supabase.from('household_members').select('user_id,display_name');
     if (error) throw error;
@@ -53,6 +56,12 @@ export default function Settings() {
           </select>
         </label>
       </section>
+      {isAdmin && (
+        <section className="card stack">
+          <Link className="button" to="/beheer"><ShieldCheck size={18} /> {t('Beheer')}</Link>
+          <p className="muted small">{t('Categorieën, eenheden en abonnementen voor alle huishoudens.')}</p>
+        </section>
+      )}
       <section className="card stack">
         <p className="muted">
           {t('Ingelogd als {name} ({email})', { name: displayName ?? '', email: session?.user.email ?? '' })}

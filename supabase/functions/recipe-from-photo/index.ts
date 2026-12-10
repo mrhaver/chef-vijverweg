@@ -4,14 +4,11 @@
 import Anthropic from 'npm:@anthropic-ai/sdk';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { taalVan, vertaalAntwoord } from '../_shared/taal.ts';
+import { laadCatalogus, type Catalogus } from '../_shared/catalogus.ts';
 
 const MODEL = 'claude-haiku-5-5';
 const MAX_IMAGES = 4;
 
-const CATEGORIES = ['Groente & fruit', 'Vlees & vis', 'Zuivel & eieren', 'Brood & bakkerij', 'Droge waren',
-  'Kruiden & specerijen', 'Conserven & sauzen', 'Diepvries', 'Dranken', 'Overig'];
-const UNITS = ['', 'g', 'kg', 'ml', 'cl', 'dl', 'l', 'el', 'tl', 'snufje', 'scheutje', 'stuk', 'teen', 'blik', 'pak',
-  'zak', 'pot', 'fles', 'bos', 'takje', 'plak', 'kopje', 'handvol'];
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -74,7 +71,7 @@ export function linkExisting(
   }
 }
 
-const SCHEMA = {
+const schema = ({ categories: CATEGORIES, units: UNITS }: Catalogus) => ({
   type: 'object',
   additionalProperties: false,
   required: ['is_recipe', 'title', 'description', 'servings', 'prep_minutes', 'tags', 'ingredients', 'steps'],
@@ -103,7 +100,7 @@ const SCHEMA = {
     },
     steps: { type: 'array', items: { type: 'string' } },
   },
-};
+});
 
 const SYSTEM = `Je leest recepten uit foto's (kookboek, tijdschrift, receptkaart, screenshot van Instagram of een website) en zet ze om naar gestructureerde data in het Nederlands.
 
@@ -176,11 +173,12 @@ async function handle(req: Request): Promise<Response> {
       .join('\n');
 
     const client = new Anthropic({ apiKey });
+    const catalogus = await laadCatalogus(admin);
     const message = await client.messages.create({
       model: MODEL,
       max_tokens: 8000,
       system: SYSTEM,
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: schema(catalogus) } },
       messages: [{
         role: 'user',
         content: [

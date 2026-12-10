@@ -249,4 +249,21 @@ export const brabants: Record<string, string> = {
     'Ge zit al in het huishouden "{name}". Ge kunt maar bij één huishouden tegelijk horen.',
   'Je bent uitgenodigd voor een huishouden! Maak een account aan (of log in), dan sluit je daarna meteen aan.':
     'Ge zijt uitgenodigd voor een huishouden! Maak een account aan (of log in), dan schuift ge daarna meteen aan.',
+  'Bestaat al': 'Die is d’r al',
+  Beheer: 'Beheer',
+  'Deze lijsten gelden voor alle huishoudens. Hernoemen werkt meteen door in alle ingrediënten en boodschappenlijsten.':
+    'Deze lijsten gelden voor alle huishoudens. Hernoemen werkt meteen door in alle ingrediënten en boodschappenlijsten.',
+  'Categorieën (afdelingen)': 'Categorieën (afdelingen)',
+  Eenheden: 'Eenheden',
+  '"{name}" weghalen? Recepten die deze eenheid al gebruiken, houden hem.':
+    '"{name}" weghalen? Recepkes die deze eenheid al gebruiken, houden ’m gewoon.',
+  '"{name}" weghalen? Ingrediënten in deze categorie gaan naar "{target}".':
+    '"{name}" weghalen? Ingrediënten uit deze categorie gaan naar "{target}".',
+  Omhoog: 'Omhoog',
+  Omlaag: 'Omlaag',
+  'Nieuwe naam': 'Nieuwe naam',
+  'Huishoudens en abonnementen': 'Huishoudens en abonnementen',
+  '{members} leden · {recipes} recepten · {ai} AI-imports vandaag': '{members} leden · {recipes} recepkes · {ai} AI-imports vandaag',
+  Abonnement: 'Abonnement',
+  'Categorieën, eenheden en abonnementen voor alle huishoudens.': 'Categorieën, eenheden en abonnementen voor alle huishoudens.',
 };

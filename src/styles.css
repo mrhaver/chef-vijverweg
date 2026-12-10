@@ -433,3 +433,11 @@ button.link.danger-link { color: var(--danger); flex-shrink: 0; }
 @media (max-width: 400px) { .danger-link .label-wide { display: none; } }
 .plan-row input[type=date] { min-width: 0; }
 .plan-row button { flex-shrink: 0; white-space: nowrap; }
+
+/* Beheer */
+.admin-list { padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.admin-list li { gap: 4px; }
+.admin-list button.icon { min-width: 30px; width: 30px; }
+.admin-list input { flex: 1; min-width: 0; width: auto; }
+.admin-list select { flex: none; width: auto; max-width: 45%; }
+.admin-list button.icon:disabled { opacity: 0.3; }

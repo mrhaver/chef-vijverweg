@@ -4,11 +4,13 @@ import { addShoppingItem, deleteShoppingItems, listIngredients, listShopping, se
 import { useHouseholdId } from '../lib/auth';
 import { formatAmount, parseQuantity } from '../lib/quantity';
 import { supabase } from '../lib/supabase';
-import { CATEGORIES, type ShoppingItem } from '../lib/types';
+import { type ShoppingItem } from '../lib/types';
+import { categoryOrder, useCatalog } from '../lib/catalog';
 import { useAsync } from '../lib/useAsync';
 import { plural, t } from '../i18n';
 
 export default function Shopping() {
+  const { categories } = useCatalog();
   const householdId = useHouseholdId();
   const { data: items, error, reload, setData } = useAsync(listShopping);
   const { data: ingredients } = useAsync(listIngredients);
@@ -34,8 +36,8 @@ export default function Shopping() {
     const open = (items ?? []).filter((i) => !i.checked || phase[i.id]);
     const map = new Map<string, ShoppingItem[]>();
     for (const i of open) map.set(i.category, [...(map.get(i.category) ?? []), i]);
-    return [...map.entries()].sort(([a], [b]) => CATEGORIES.indexOf(a as never) - CATEGORIES.indexOf(b as never));
-  }, [items, phase]);
+    return [...map.entries()].sort(([a], [b]) => categoryOrder(categories, a) - categoryOrder(categories, b));
+  }, [items, phase, categories]);
   const done = (items ?? []).filter((i) => i.checked && !phase[i.id]);
 
   const reduceMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
