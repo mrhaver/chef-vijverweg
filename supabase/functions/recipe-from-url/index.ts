@@ -2,6 +2,7 @@
 // Geheimen (Supabase > Edge Functions > Secrets): ANTHROPIC_API_KEY (dezelfde als bij recipe-from-photo).
 import Anthropic from 'npm:@anthropic-ai/sdk';
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { taalVan, vertaalAntwoord } from '../_shared/taal.ts';
 
 const MODEL = 'claude-haiku-5-5';
 const MAX_PAGE_BYTES = 3_000_000;
@@ -341,7 +342,7 @@ Regels:
 - Staat er geen recept in de tekst (geen ingrediënten of bereiding): is_recipe = false en laat de rest leeg.`;
 
 // ---------------------------------------------------------------
-Deno.serve(async (req) => {
+async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'Alleen POST' }, 405);
 
@@ -457,4 +458,9 @@ Deno.serve(async (req) => {
     console.error(e);
     return json({ error: 'Er ging iets mis bij het lezen van de link. Probeer het nog eens.', code: 'ai_error' }, 502);
   }
+}
+
+Deno.serve(async (req) => {
+  const lang = await taalVan(req); // vóór handle(), die de body leest
+  return vertaalAntwoord(await handle(req), lang);
 });

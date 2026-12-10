@@ -1,0 +1,81 @@
+// Meldingen van de Edge Functions in de taal van de app.
+// De functies schrijven gewoon Nederlands; vertaalAntwoord() zet de foutmelding
+// om naar Brabants als de app daarom vraagt (body.lang, standaard Brabants).
+// De receptinhoud van de AI blijft altijd in standaard Nederlands.
+
+export type Lang = 'brabants' | 'nl';
+
+export function kiesTaal(value: unknown): Lang {
+  return value === 'nl' ? 'nl' : 'brabants';
+}
+
+const VAST: Record<string, string> = {
+  'Niet ingelogd': 'Ge zijt nie ingelogd',
+  'Je hoort nog niet bij een huishouden': 'Ge hoort nog nie bij een huishouden',
+  'Ongeldige aanvraag': 'Daar klopt iets nie aan dit verzoek',
+  "Geen foto's ontvangen": "Er zijn gin foto's binnengekomen",
+  'Ongeldig fotoformaat': 'Dit soort foto kunnen we nie lezen',
+  'De AI kon deze foto niet verwerken.': 'De AI kon mee deze foto niks beginnen.',
+  'De AI kon deze pagina niet verwerken.': 'De AI kon mee deze pagina niks beginnen.',
+  'Het recept was te lang om in één keer te lezen.': 'Het recepke was te lang om in één keer te lezen.',
+  'Er is geen recept op de foto gevonden.': 'Er staat gin recepke op deze foto.',
+  'Vul een link in.': 'Vul efkes een link in.',
+  'Deze link is te lang.': 'Deze link is veuls te lang.',
+  'Dit is geen geldige link. Kopieer de link van de pagina en plak hem hier.':
+    'Dit is gin goei link. Kopieer de link van de pagina en plak ’m hier.',
+  'Alleen links die met http:// of https:// beginnen worden ondersteund.':
+    'Alleen links die mee http:// of https:// beginnen werken.',
+  'Links met een gebruikersnaam of wachtwoord worden niet ondersteund.':
+    'Links mee een gebruikersnaam of wachtwoord werken nie.',
+  'Deze link gebruikt een ongebruikelijke poort.': 'Deze link gebruikt een rare poort.',
+  'Gebruik een gewone websitelink in plaats van een IP-adres.': 'Gebruik efkes een gewone websitelink in plaats van een IP-adres.',
+  'Deze link kan niet worden opgehaald.': 'Deze link kunnen we nie ophalen.',
+  'De website reageert niet (te traag). Probeer het later nog eens.':
+    'De website reageert nie (te traag). Probeer het straks nog ’s.',
+  'De website kon niet worden bereikt. Klopt de link?': 'We kunnen de website nie bereiken. Klopt de link wel?',
+  'Deze pagina bestaat niet (meer). Klopt de link?': 'Deze pagina bestaat nie (meer). Klopt de link wel?',
+  'Deze website blokkeert automatisch ophalen. Maak een screenshot van het recept en gebruik "Van foto".':
+    'Deze website houdt ons buiten de deur. Maak een screenshot van het recepke en gebruik "Van foto".',
+  'Dit is een PDF, geen webpagina. Maak een screenshot en gebruik "Van foto".':
+    'Dit is een PDF, gin webpagina. Maak een screenshot en gebruik "Van foto".',
+  'Deze link wijst niet naar een webpagina.': 'Deze link wijst nie naar een webpagina.',
+  'Deze link stuurt te vaak door.': 'Deze link stuurt oe te vaak door.',
+  'Dit is geen link naar een Instagram-bericht. Open het bericht, tik op ··· en kies "Link kopiëren".':
+    'Dit is gin link naar een Instagram-bericht. Open het bericht, tik op ··· en kies "Link kopiëren".',
+  'Instagram gaf het onderschrift niet vrij (privéaccount of geblokkeerd). Maak een screenshot van het recept en gebruik "Van foto".':
+    'Instagram geeft het onderschrift nie vrij (privéaccount of geblokkeerd). Maak een screenshot van het recepke en gebruik "Van foto".',
+  'Op deze pagina staat (bijna) geen tekst. Misschien moet je inloggen of laadt de site het recept pas later. Probeer een screenshot met "Van foto".':
+    'Op deze pagina staat (bekan) gin tekst. Misschien moet ge inloggen of laadt de site het recepke pas later. Probeer een screenshot mee "Van foto".',
+  'Op deze pagina is geen recept gevonden. Klopt de link?': 'Op deze pagina staat gin recepke. Klopt de link wel?',
+  'Er ging iets mis bij het lezen van de link. Probeer het nog eens.':
+    'Er ging iets mis bij het lezen van de link. Probeer het nog ’s.',
+  'AI-fout': 'De AI deed moeilijk',
+};
+
+const PATRONEN: [RegExp, string][] = [
+  [/^"(.+)" is geen geldig websiteadres\.$/, '"$1" is gin goei websiteadres.'],
+  [/^De website gaf een fout \((\d+)\)\. Probeer het later nog eens\.$/, 'De website gaf een fout ($1). Probeer het straks nog ’s.'],
+  [/^Je hebt vandaag al (\d+) (.+) gebruikt \(limiet (\d+)\)\.$/, 'Ge hebt vandaag al $1 $2 gebruikt (limiet $3). Morgen kan het weer!'],
+];
+
+export function melding(text: string, lang: Lang): string {
+  if (lang === 'nl') return text;
+  if (text in VAST) return VAST[text];
+  for (const [re, to] of PATRONEN) if (re.test(text)) return text.replace(re, to);
+  return text;
+}
+
+/** Zet het `error`-veld van een JSON-foutantwoord om naar de gevraagde taal. */
+export async function vertaalAntwoord(res: Response, lang: Lang): Promise<Response> {
+  if (lang === 'nl' || res.ok || !(res.headers.get('Content-Type') ?? '').includes('application/json')) return res;
+  const body = await res.json().catch(() => null);
+  if (!body || typeof body.error !== 'string') return res;
+  return new Response(JSON.stringify({ ...body, error: melding(body.error, lang) }), { status: res.status, headers: res.headers });
+}
+
+/** Leest `lang` uit de aanvraag zonder de body op te maken voor de functie zelf. */
+export async function taalVan(req: Request): Promise<Lang> {
+  if (req.method !== 'POST') return 'brabants';
+  const body = await req.clone().json().catch(() => null);
+  return kiesTaal(body?.lang);
+}

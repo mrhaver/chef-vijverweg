@@ -3,6 +3,7 @@
 // SUPABASE_URL, SUPABASE_ANON_KEY en SUPABASE_SERVICE_ROLE_KEY zet Supabase zelf.
 import Anthropic from 'npm:@anthropic-ai/sdk';
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { taalVan, vertaalAntwoord } from '../_shared/taal.ts';
 
 const MODEL = 'claude-haiku-5-5';
 const MAX_IMAGES = 4;
@@ -122,7 +123,7 @@ Regels:
 - steps: de bereidingsstappen als losse, volledige zinnen, zonder nummering. Splits niet midden in een zin, voeg afgebroken regels samen.
 - Als de foto geen recept bevat: is_recipe = false en laat de rest leeg.`;
 
-Deno.serve(async (req) => {
+async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'Alleen POST' }, 405);
 
@@ -224,4 +225,9 @@ Deno.serve(async (req) => {
     console.error(e);
     return json({ error: (e as Error).message || 'AI-fout', code: 'ai_error' }, 502);
   }
+}
+
+Deno.serve(async (req) => {
+  const lang = await taalVan(req); // vóór handle(), die de body leest
+  return vertaalAntwoord(await handle(req), lang);
 });
