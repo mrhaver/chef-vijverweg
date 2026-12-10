@@ -1,4 +1,4 @@
-import { ChevronRight, Languages, LayoutGrid, LogOut, ShieldCheck, UserPlus } from 'lucide-react';
+import { ChevronRight, Languages, LayoutGrid, LogOut, Mic, ShieldCheck, UserPlus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCatalog } from '../lib/catalog';
 import { MAX_NAV, NAV_ITEMS, setNav, useNav } from '../lib/nav';
@@ -68,6 +68,16 @@ export default function Settings() {
               {m.display_name || t('Naamloos')} {m.user_id === session?.user.id && <span className="muted">{t('(jij)')}</span>}
             </li>
           ))}
+        </ul>
+      </section>
+      <section>
+        <ul className="list">
+          <li>
+            <Link className="list-link" to="/koppelingen">
+              <span className="row"><Mic size={20} /> {t('Koppelingen (Siri)')}</span>
+              <ChevronRight size={18} className="muted" />
+            </Link>
+          </li>
         </ul>
       </section>
       <section className="card stack">

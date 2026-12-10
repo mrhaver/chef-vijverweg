@@ -10,7 +10,8 @@ name: Publiceren (beta, daarna productie)
 
 on:
   push:
-    branches: [main]
+    # main = beta én productie; branch "beta" = alleen beta (om eerst uit te proberen)
+    branches: [main, beta]
   workflow_dispatch:
 
 permissions:
@@ -210,6 +211,7 @@ jobs:
   goedkeuring:
     name: Akkoord voor productie
     needs: beta
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # De omgeving "productie" vraagt om goedkeuring. Een nieuwere versie vervangt een oudere die nog wacht.
     environment: productie

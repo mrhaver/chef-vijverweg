@@ -7,7 +7,8 @@ Antwoord de gebruiker in het **Nederlands**.
 - Push naar `main` = uitrollen: eerst **beta** (https://beta-app.recepkes.nl, Supabase-project `recepkes-beta`),
   daarna **productie** (https://app.recepkes.nl, Supabase `pmgumfcxelormzlackpa`). Zie `.github/workflows/deploy.yml`.
 - **Afspraak met de eigenaar:** wijzigingen mogen zonder extra goedkeuring naar `main` (dus beta én productie),
-  **tenzij** de eigenaar zegt dat het alleen naar beta moet. Dan niet naar `main` pushen, maar overleggen.
+  **tenzij** de eigenaar zegt dat het alleen naar beta moet. Push dan naar de branch `beta`
+  (`git push -f origin HEAD:beta`): die rolt alleen naar beta uit. Pas na akkoord dezelfde commit naar `main`.
 - Push met `git -c push.negotiate=true push origin main`, auteur `mrhaver <mrhaver@users.noreply.github.com>`.
 - Volg de run met `gh run watch` / `gh run view --log` en meld het resultaat.
 - **Release notes:** na elke productie-uitrol zet de workflow een tag `vJJJJ.MM.DD.N` en schrijft de commit-titels
@@ -18,7 +19,8 @@ Antwoord de gebruiker in het **Nederlands**.
 ## Stack
 - Vite + React + TypeScript, HashRouter, vite-plugin-pwa, lucide-react. `VITE_BASE=./` (relatieve paden).
 - Supabase: Postgres met RLS, RPC's (`admin_*`, `reserve_ai`, `ai_quota`, `report_chat`), Edge Functions (Deno)
-  `chef-chat`, `recipe-from-photo`, `recipe-from-url` met `npm:@anthropic-ai/sdk`.
+  `chef-chat`, `recipe-from-photo`, `recipe-from-url` met `npm:@anthropic-ai/sdk`, en `boodschap`
+  (boodschappen via een koppelcode, voor Siri/iPhone-opdrachten; tabel `link_tokens`, alleen de hash wordt bewaard).
 - Abonnementen: `afwasser` (geen chat), `hulpkok`, `chef` (Chef-kok, onbeperkt).
 
 ## Regels

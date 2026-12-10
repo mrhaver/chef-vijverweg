@@ -19,6 +19,7 @@ import SharedRecipe from './pages/SharedRecipe';
 import JoinInvite from './pages/JoinInvite';
 import Admin from './pages/Admin';
 import Chef from './pages/Chef';
+import Koppelingen from './pages/Koppelingen';
 import { useNav } from './lib/nav';
 import { loadCatalog } from './lib/catalog';
 import { t } from './i18n';
@@ -124,6 +125,7 @@ function Shell() {
           <Route path="/weekmenu" element={<WeekMenu />} />
           <Route path="/instellingen" element={<Settings />} />
           <Route path="/beheer" element={<Admin />} />
+          <Route path="/koppelingen" element={<Koppelingen />} />
           <Route path="*" element={<Navigate to="/chef" replace />} />
         </Routes>
       </div>

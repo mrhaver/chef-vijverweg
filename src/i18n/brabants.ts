@@ -357,4 +357,35 @@ export const brabants: Record<string, string> = {
   'Recepkes als app': 'Recepkes as app',
   'Zet hem op je beginscherm, dan heb je hem altijd bij de hand.': 'Zet ’m op oew beginscherm, dan hebde ’m altijd bij de hand.',
   'Later': 'Straks',
+  // Koppelingen (Siri)
+  'Kopiëren': 'Kopiëren',
+  'Koppeling "{name}" intrekken? Opdrachten die deze code gebruiken werken dan niet meer.':
+    'Koppeling "{name}" intrekken? Opdrachten die deze code gebruiken doen ’t dan nie meer.',
+  'Koppelingen': 'Koppelingen',
+  'Koppelingen (Siri)': 'Koppelingen (Siri)',
+  'Siri op je iPhone': 'Siri op oew iPhone',
+  'Zeg "Hé Siri, zet op Recepkes" en noem wat je nodig hebt, bijvoorbeeld "twee kilo patatten en melk". Het komt meteen op de boodschappenlijst van je huishouden.':
+    'Zeg "Hé Siri, zet op Recepkes" en noem wat ge nodig hebt, bijvoorbeeld "twee kilo patatten en melk". Het komt meteen op de boodschappenlijst van oew huishouden.',
+  'Naam van de koppeling': 'Naam van de koppeling',
+  'Koppelcode maken': 'Koppelcode maken',
+  'Je koppelcode': 'Oew koppelcode',
+  'Je ziet deze code maar één keer. Iedereen met de code kan iets op jullie lijst zetten, dus deel hem niet.':
+    'Ge ziet deze code maar één keer. Iedereen mee de code kan iets op oe lijst zetten, dus deel ’m nie.',
+  'Code': 'Code',
+  'Adres (URL)': 'Adres (URL)',
+  'Zo maak je de opdracht': 'Zo maakte de opdracht',
+  'Open de app Opdrachten en tik op + voor een nieuwe opdracht.': 'Open de app Opdrachten en tik op + voor een nieuwe opdracht.',
+  'Voeg de actie "Vraag om invoer" toe. Vraag: "Wat moet er op de lijst?"': 'Voeg de actie "Vraag om invoer" toe. Vraag: "Wat moet er op de lijst?"',
+  'Voeg "Haal inhoud van URL op" toe en plak het adres hierboven als URL.': 'Voeg "Haal inhoud van URL op" toe en plak het adres hierboven as URL.',
+  'Tik op de pijl bij die actie: zet Methode op POST en Hoofdtekst verzoek op JSON.': 'Tik op de pijl bij die actie: zet Methode op POST en Hoofdtekst verzoek op JSON.',
+  'Voeg twee tekstvelden toe: "code" met je koppelcode, en "text" met de variabele "Gevraagde invoer".':
+    'Voeg twee tekstvelden toe: "code" mee oew koppelcode, en "text" mee de variabele "Gevraagde invoer".',
+  'Voeg "Toon resultaat" toe, zodat Siri vertelt wat er op de lijst is gezet.': 'Voeg "Toon resultaat" toe, dan vertelt Siri wa er op de lijst staat.',
+  'Noem de opdracht "Zet op Recepkes". Klaar: zeg "Hé Siri, zet op Recepkes".': 'Noem de opdracht "Zet op Recepkes". Klaar is Kees: zeg "Hé Siri, zet op Recepkes".',
+  'Klaar': 'Klaar',
+  'Jouw koppelingen': 'Oew koppelingen',
+  'Nog geen koppelingen.': 'Nog gin koppelingen.',
+  'Laatst gebruikt {date}': 'Lest gebruikt {date}',
+  'Nog niet gebruikt': 'Nog nie gebruikt',
+  'Intrekken': 'Intrekken',
 };
