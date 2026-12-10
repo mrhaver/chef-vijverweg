@@ -77,6 +77,8 @@ jobs:
         id: pending
         if: steps.check.outputs.enabled == 'true'
         run: |
+          echo "Migraties lokaal en in de database:"
+          supabase migration list --linked --password "$SUPABASE_DB_PASSWORD" || true
           status=0
           supabase db push --remote --dry-run --password "$SUPABASE_DB_PASSWORD" --output-format json > dry-run.json || status=$?
           cat dry-run.json
