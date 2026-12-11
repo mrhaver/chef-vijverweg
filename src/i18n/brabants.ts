@@ -403,4 +403,24 @@ export const brabants: Record<string, string> = {
   'Kopieer de link en plak hem in de app bij Chefke, dan opent het recept daar.':
     'Kopieer de link en plak ’m in de app bij Chefke, dan gaat het recepke daar open.',
   'Kopieer link voor de app': 'Kopieer de link voor de app',
+  // Wachtwoord vergeten
+  'Deze link is verlopen of al gebruikt. Vraag hieronder een nieuwe aan.': 'Deze link is verlopen of al gebruikt. Vraag hieronder een nieuwe aan.',
+  'Deze link werkt niet (meer). Probeer het opnieuw.': 'Deze link doet ’t nie (meer). Probeer het nog ’s.',
+  'Er zijn net al te veel mails verstuurd. Probeer het over een tijdje nog eens.': 'Er zijn net al te veul mails verstuurd. Probeer het straks nog ’s.',
+  'Als er een account is met dit adres, krijg je zo een mail met een link om een nieuw wachtwoord te kiezen.':
+    'As er een account is mee dit adres, krijgde zo een mail mee een link om een nieuw wachtwoord te kiezen.',
+  'Vul je e-mailadres in. Je krijgt een mail met een link om een nieuw wachtwoord te kiezen.':
+    'Vul oew e-mailadres in. Ge krijgt een mail mee een link om een nieuw wachtwoord te kiezen.',
+  'Stuur herstellink': 'Stuur de herstellink',
+  'Wachtwoord vergeten?': 'Wachtwoord vergeten?',
+  'Terug naar inloggen': 'Terug naar inloggen',
+  'De wachtwoorden zijn niet hetzelfde.': 'De wachtwoorden zijn nie hetzelfde.',
+  'Kies een ander wachtwoord dan je oude.': 'Kies een ander wachtwoord dan oew oude.',
+  'Dit wachtwoord is te zwak. Kies er een van minstens 6 tekens.': 'Dit wachtwoord is te zwak. Kies er een van minstens 6 tekens.',
+  'Je wachtwoord is gewijzigd.': 'Oew wachtwoord is veranderd.',
+  'Nieuw wachtwoord': 'Nieuw wachtwoord',
+  'Kies een nieuw wachtwoord voor {email}.': 'Kies een nieuw wachtwoord voor {email}.',
+  'Nog een keer': 'Nog ’s',
+  'Wachtwoord opslaan': 'Wachtwoord opslaan',
+  'Overslaan': 'Overslaan',
 };

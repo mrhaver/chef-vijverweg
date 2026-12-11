@@ -1,28 +1,69 @@
-import { useState, type FormEvent } from 'react';
-import { supabase } from '../lib/supabase';
-import { pendingInvite } from '../lib/invite';
-import { t } from '../i18n';
-import { InstallButton } from '../components/Install';
+import { useState, type FormEvent } from "react";
+import { authLinkError, supabase } from "../lib/supabase";
+import { appRoot } from "../lib/links";
+import { pendingInvite } from "../lib/invite";
+import { t } from "../i18n";
+import { InstallButton } from "../components/Install";
 
 export default function Login() {
   const invited = pendingInvite();
-  const [mode, setMode] = useState<'in' | 'up'>(invited ? 'up' : 'in');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [mode, setMode] = useState<"in" | "up" | "forgot">(
+    invited ? "up" : "in",
+  );
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(() =>
+    authLinkError === "otp_expired"
+      ? t(
+          "Deze link is verlopen of al gebruikt. Vraag hieronder een nieuwe aan.",
+        )
+      : authLinkError
+        ? t("Deze link werkt niet (meer). Probeer het opnieuw.")
+        : null,
+  );
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setMsg(null);
+    if (mode === "forgot") {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: appRoot(),
+      });
+      setBusy(false);
+      setMsg(
+        error?.status === 429
+          ? t(
+              "Er zijn net al te veel mails verstuurd. Probeer het over een tijdje nog eens.",
+            )
+          : error
+            ? error.message
+            : t(
+                "Als er een account is met dit adres, krijg je zo een mail met een link om een nieuw wachtwoord te kiezen.",
+              ),
+      );
+      return;
+    }
     const { data, error } =
-      mode === 'in'
+      mode === "in"
         ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: location.href.split('#')[0] } });
+        : await supabase.auth.signUp({
+            email,
+            password,
+            options: { emailRedirectTo: location.href.split("#")[0] },
+          });
     setBusy(false);
-    if (error) setMsg(error.message === 'Invalid login credentials' ? t('E-mail of wachtwoord klopt niet.') : error.message);
-    else if (mode === 'up' && !data.session) setMsg(t('Check je e-mail om je account te bevestigen, en log daarna in.'));
+    if (error)
+      setMsg(
+        error.message === "Invalid login credentials"
+          ? t("E-mail of wachtwoord klopt niet.")
+          : error.message,
+      );
+    else if (mode === "up" && !data.session)
+      setMsg(
+        t("Check je e-mail om je account te bevestigen, en log daarna in."),
+      );
   }
 
   return (
@@ -30,34 +71,86 @@ export default function Login() {
       <div className="hero">
         <img src="icon.svg" alt="" width={88} height={88} />
         <h1>Recepkes</h1>
-        <p className="muted">{t('Al je recepkes bij elkaar: met boodschappenlijst en weekmenu voor het hele huis.')}</p>
+        <p className="muted">
+          {t(
+            "Al je recepkes bij elkaar: met boodschappenlijst en weekmenu voor het hele huis.",
+          )}
+        </p>
       </div>
       <div className="install-login">
         <InstallButton className="full" />
       </div>
-      {invited && <p className="notice">{t('Je bent uitgenodigd voor een huishouden! Maak een account aan (of log in), dan sluit je daarna meteen aan.')}</p>}
+      {invited && (
+        <p className="notice">
+          {t(
+            "Je bent uitgenodigd voor een huishouden! Maak een account aan (of log in), dan sluit je daarna meteen aan.",
+          )}
+        </p>
+      )}
       <form className="card stack" onSubmit={submit}>
+        {mode === "forgot" && (
+          <p className="muted">
+            {t(
+              "Vul je e-mailadres in. Je krijgt een mail met een link om een nieuw wachtwoord te kiezen.",
+            )}
+          </p>
+        )}
         <label>
-          {t('E-mail')}
-          <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        </label>
-        <label>
-          {t('Wachtwoord')}
+          {t("E-mail")}
           <input
-            type="password"
-            autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
-            minLength={6}
+            type="email"
+            autoComplete="email"
             required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
           />
         </label>
+        {mode !== "forgot" && (
+          <label>
+            {t("Wachtwoord")}
+            <input
+              type="password"
+              autoComplete={mode === "in" ? "current-password" : "new-password"}
+              minLength={6}
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+        )}
         {msg && <p className="notice">{msg}</p>}
         <button className="primary" disabled={busy}>
-          {mode === 'in' ? t('Inloggen') : t('Account aanmaken')}
+          {mode === "in"
+            ? t("Inloggen")
+            : mode === "up"
+              ? t("Account aanmaken")
+              : t("Stuur herstellink")}
         </button>
-        <button type="button" className="link" onClick={() => setMode(mode === 'in' ? 'up' : 'in')}>
-          {mode === 'in' ? t('Nog geen account? Maak er een aan') : t('Ik heb al een account')}
+        {mode === "in" && (
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              setMode("forgot");
+              setMsg(null);
+            }}
+          >
+            {t("Wachtwoord vergeten?")}
+          </button>
+        )}
+        <button
+          type="button"
+          className="link"
+          onClick={() => {
+            setMode(mode === "in" ? "up" : "in");
+            setMsg(null);
+          }}
+        >
+          {mode === "in"
+            ? t("Nog geen account? Maak er een aan")
+            : mode === "up"
+              ? t("Ik heb al een account")
+              : t("Terug naar inloggen")}
         </button>
       </form>
     </main>

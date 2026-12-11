@@ -6,6 +6,7 @@ import { Menu } from 'lucide-react';
 import { useAuth } from './lib/auth';
 import { isConfigured } from './lib/supabase';
 import Login from './pages/Login';
+import NewPassword from './pages/NewPassword';
 import HouseholdSetup from './pages/HouseholdSetup';
 import Recipes from './pages/Recipes';
 import RecipeDetail from './pages/RecipeDetail';
@@ -25,7 +26,7 @@ import { loadCatalog } from './lib/catalog';
 import { t } from './i18n';
 
 export default function App() {
-  const { loading, session, household } = useAuth();
+  const { loading, session, household, recovery } = useAuth();
 
   if (!isConfigured) {
     return (
@@ -48,6 +49,8 @@ export default function App() {
             <LoadingScreen />
           ) : !session ? (
             <Login />
+          ) : recovery ? (
+            <NewPassword />
           ) : !household ? (
             <HouseholdSetup />
           ) : (

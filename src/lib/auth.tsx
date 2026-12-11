@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { supabase } from './supabase';
+import { cameFromRecoveryLink, supabase } from './supabase';
 import type { Household } from './types';
 import { t } from '../i18n';
 
@@ -10,6 +10,9 @@ interface AuthState {
   household: Household | null;
   displayName: string | null;
   error: string | null;
+  /** Binnengekomen via de herstellink: eerst een nieuw wachtwoord kiezen */
+  recovery: boolean;
+  endRecovery: () => void;
   refresh: () => Promise<void>;
 }
 
@@ -19,6 +22,8 @@ const AuthContext = createContext<AuthState>({
   household: null,
   displayName: null,
   error: null,
+  recovery: false,
+  endRecovery: () => {},
   refresh: async () => {},
 });
 
@@ -28,6 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [recovery, setRecovery] = useState(cameFromRecoveryLink);
 
   const loadHousehold = useCallback(async (s: Session | null) => {
     if (!s) {
@@ -51,7 +57,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(data.session);
       loadHousehold(data.session);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovery(true);
       setSession(s);
       loadHousehold(s);
     });
@@ -61,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(() => loadHousehold(session), [loadHousehold, session]);
 
   return (
-    <AuthContext.Provider value={{ loading, session, household, displayName, error, refresh }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ loading, session, household, displayName, error, recovery, endRecovery: () => setRecovery(false), refresh }}>{children}</AuthContext.Provider>
   );
 }
 
