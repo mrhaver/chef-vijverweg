@@ -12,21 +12,24 @@ const cors = {
 };
 
 const TEKST: Record<string, Record<Lang, string>> = {
-  ok: { nl: 'Op de boodschappenlijst gezet: {items}.', brabants: 'Komt in orde! Op de boodschappenlijst: {items}.' },
-  leeg: { nl: 'Ik hoorde niets om op de lijst te zetten.', brabants: 'Ik hoorde niks om op de lijst te zetten.' },
+  ok: { nl: 'Op de boodschappenlijst gezet: {items}.', brabants: 'Komt in orde! Op de boodschappenlijst: {items}.', zeeuws: '’t Is in orde! Op de commissielijst: {items}.' },
+  leeg: { nl: 'Ik hoorde niets om op de lijst te zetten.', brabants: 'Ik hoorde niks om op de lijst te zetten.', zeeuws: '’k ’oorde niks om op de lijst te zetten.' },
   ongeldig: {
     nl: 'Deze koppelcode werkt niet (meer). Maak een nieuwe in Recepkes onder Meer, Koppelingen.',
     brabants: 'Deze koppelcode werkt nie (meer). Maak een nieuwe in Recepkes onder Meer, Koppelingen.',
+    zeeuws: 'Deze koppelcode doe ’t nie (meer). Maak e nieuwe in Recepkes onder Meer, Koppelingen.',
   },
   limiet: {
     nl: 'Je hebt vandaag al heel vaak iets toegevoegd. Morgen kan het weer.',
     brabants: 'Ge hebt vandaag al heel vaak iets toegevoegd. Morgen kan het weer.',
+    zeeuws: 'Ge ’ei vandaege al dikkels iets toegevoegd. Morgen kan ’t weer.',
   },
   fout: {
     nl: 'Er ging iets mis bij Recepkes. Probeer het nog eens.',
     brabants: 'Er ging iets mis bij Recepkes. Probeer het nog ’s.',
+    zeeuws: 'Er gieng iets mis bie Recepkes. Probeer ’t nog ’s.',
   },
-  methode: { nl: 'Gebruik POST.', brabants: 'Gebruik POST.' },
+  methode: { nl: 'Gebruik POST.', brabants: 'Gebruik POST.', zeeuws: 'Gebruuk POST.' },
 };
 
 const antwoord = (soort: keyof typeof TEKST, lang: Lang, status = 200, items = '') =>
@@ -73,7 +76,7 @@ Deno.serve(async (req) => {
     console.error('link_add_shopping', error.message);
     return antwoord('fout', lang, 500);
   }
-  if (!body.lang && (data?.lang === 'nl' || data?.lang === 'brabants')) lang = data.lang;
+  if (!body.lang && data?.lang) lang = kiesTaal(data.lang);
   if (data?.error === 'ongeldig') return antwoord('ongeldig', lang, 401);
   if (data?.error === 'limiet') return antwoord('limiet', lang, 429);
   const added: string[] = Array.isArray(data?.added) ? data.added : [];

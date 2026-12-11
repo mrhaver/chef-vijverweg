@@ -1,0 +1,443 @@
+/**
+ * Zeeuws-Vlaams (licht): Nederlands met de tongval van Zeeuws-Vlaanderen.
+ * Kenmerken: "gie/ge" (jij), "joe" (jou), "nie" (niet), "e" (een), "effen" (even), "seffens" (zo meteen),
+ * de h die wegvalt ('eel, 'ebbe), "merci", "allee", en "commissies" voor boodschappen.
+ * Sleutel = de Nederlandse tekst; elke tekst uit de app moet hier staan (de test controleert dat).
+ */
+export const zeeuws: Record<string, string> = {
+  // Algemeen
+  'Laden…': 'Effen laden…',
+  'Bezig…': 'Bezig…',
+  Opslaan: 'Opslaan',
+  'Opslaan…': 'Opslaan…',
+  Annuleren: 'Laot maor',
+  Verwijderen: 'Wegdoen',
+  Bewerken: 'Anpassen',
+  Terug: 'Terug',
+  Toevoegen: 'Toevoegen',
+  Nieuw: 'Nieuw',
+  Naam: 'Naam',
+  Datum: 'Datum',
+  Taal: 'Taal',
+  'Zoeken…': 'Zoeken…',
+  '{name} verwijderen': '{name} wegdoen',
+  '"{name}" verwijderen?': '"{name}" wegdoen? Zeker?',
+  '{n} min': '{n} min',
+  '{n} pers.': '{n} pers.',
+  '{n} persoon': '{n} persoon',
+  '{n} personen': '{n} personen',
+  'en nog {n}': 'en nog {n}',
+  'Supabase is nog niet ingesteld. Zie de README voor de stappen (VITE_SUPABASE_URL en VITE_SUPABASE_ANON_KEY).':
+    'Supabase is nog nie ingesteld. Kiek effen in de README (VITE_SUPABASE_URL en VITE_SUPABASE_ANON_KEY).',
+
+  // Menu
+  Recepten: 'Recepten',
+  Weekmenu: 'Weekmenu',
+  Boodschappen: 'Commissies',
+  Ingrediënten: 'Ingrediënten',
+  Meer: 'Meer',
+
+  // Inloggen en huishouden
+  'Al je recepkes bij elkaar: met boodschappenlijst en weekmenu voor het hele huis.':
+    'Al je recepten bie mekaar: mee commissielijst en weekmenu voor ’t ’ele ’uus.',
+  'E-mail': 'E-mail',
+  Wachtwoord: 'Wachtwoord',
+  Inloggen: 'Inloggen',
+  'Account aanmaken': 'Account aanmaken',
+  'Nog geen account? Maak er een aan': 'Nog gin account? Maak er ’n aan',
+  'Ik heb al een account': '’k ’ebbe al e account',
+  'E-mail of wachtwoord klopt niet.': 'E-mail of wachtwoord klopt nie.',
+  'Check je e-mail om je account te bevestigen, en log daarna in.':
+    'Kiek effen in je mail om je account te bevestigen, en log daarna in.',
+  'Welkom!': 'Welkom, kom d’r mor in!',
+  'Recepten, boodschappenlijst en weekmenu deel je met je huishouden.':
+    'Recepten, commissielijst en weekmenu deel je mee je ’uus’ouden.',
+  'Jouw naam': 'Je naam',
+  'bv. Frank': 'bv. Frank',
+  'Nieuw huishouden': 'Nieuw ’uus’ouden',
+  'Naam huishouden': 'Naam ’uus’ouden',
+  'bv. Familie Jansen': 'bv. Familie Jansen',
+  Aanmaken: 'Aanmaken',
+  'Aansluiten met code': 'Aansluiten mee e code',
+  Uitnodigingscode: 'Uutnodigingscode',
+  'bv. 3FA9C21B': 'bv. 3FA9C21B',
+  Aansluiten: 'Aansluiten',
+  Uitloggen: 'Salut (uutloggen)',
+  'Je bent al lid van een huishouden. Lukt het niet om verder te gaan, zie de melding hieronder.':
+    'Ge zit al in e ’uus’ouden. Lukt ’t nie om verder te gaan, kiek dan effen naar de melding ’ieronder.',
+  'Huishouden kon niet geladen worden: {error}': '’Uus’ouden kon nie geladen worden: {error}',
+
+  // Meer
+  'Huishouden: {name}': '’Uus’ouden: {name}',
+  'Iemand uitnodigen': 'Iemand uutnodigen',
+  Leden: 'Wie d’r bie ’oort',
+  Naamloos: 'Zonder naam',
+  '(jij)': '(gie)',
+  'Ingelogd als {name} ({email})': 'Ingelogd as {name} ({email})',
+  'Op je beginscherm zetten': 'Op je beginscherm zetten',
+  'Uitnodiging voor Recepkes': 'Uutnodiging voor Recepkes',
+  'Uitnodiging gekopieerd': 'Uutnodiging gekopieerd',
+  'Doe mee met ons huishouden "{name}" in Recepkes! Dan delen we recepten, de boodschappenlijst en het weekmenu. Je code is {code}.':
+    'Kom d’r bie in ons ’uus’ouden "{name}" op Recepkes! Dan delen me recepten, de commissielijst en ’t weekmenu. Je code is {code}.',
+
+  // Recepten
+  'Zoek op naam of ingrediënt, bv. kip paprika': 'Zoek op naam of ingrediënt, bv. kip paprika',
+  'Nog geen recepten.': 'Nog gin recepten.',
+  'Voeg je eerste recept toe': 'Zet je eerste recept d’r in',
+  'Geen recepten gevonden.': 'Gin recepten gevonden.',
+  'Bron: {source}': 'Bron: {source}',
+  'Op de boodschappenlijst gezet': 'Staot op de commissielijst',
+  'Op boodschappenlijst ({n} pers.)': 'Op de commissielijst ({n} pers.)',
+  Inplannen: 'Inplannen',
+  'Plan in': 'Plan in',
+  'Toegevoegd aan weekmenu': 'Staot op ’t weekmenu',
+  Delen: 'Delen',
+  'Deel recept via link': 'Deel dit recept',
+  'Deellink uitzetten': 'Deellink uutzetten',
+  'Link gekopieerd': 'Link gekopieerd',
+  'Deellink uitgezet': 'Deellink staot uut',
+  'Recept verwijderen': 'Recept wegdoen',
+  Bereiding: 'Bereiding',
+  'Bekijk het hele recept, met de bereiding en hoeveelheden per aantal personen:':
+    'Bekiek ’t ’ele recept, mee de bereiding en ’oeveel’eden per aantal personen:',
+
+  // Gedeeld recept
+  'Dit recept is niet (meer) gedeeld.': 'Dit recept wordt nie (meer) gedeeld.',
+  'Naar Recepkes': 'Naar Recepkes',
+  'Gedeeld via Recepkes': 'Gedeeld via Recepkes',
+  'Bewaar in mijn recepten': 'Bewaor bie m’n recepten',
+  'Log in om dit recept te bewaren': 'Log in om dit recept te bewaoren',
+
+  // Recept toevoegen / bewerken
+  'Nieuw recept': 'Nieuw recept',
+  'Recept bewerken': 'Recept anpassen',
+  Titel: 'Titel',
+  'bv. Pasta pesto met kip': 'bv. Pasta pesto mee kip',
+  'Korte omschrijving': 'Korte omschrijving',
+  Personen: 'Personen',
+  'Bereidingstijd (min)': 'Bereidingstied (min)',
+  Labels: 'Labels',
+  'bv. pasta (Enter om toe te voegen)': 'bv. pasta (Enter om toe te voegen)',
+  Ingrediënt: 'Ingrediënt',
+  Hoeveelheid: '’Oeveel’eid',
+  Eenheid: 'Eenheid',
+  Opmerking: 'Opmerking',
+  'Staat al in je ingrediëntenlijst': 'Staot al in je ingrediëntenlijst',
+  'Nieuw ingrediënt, afdeling:': 'Nieuw ingrediënt, afdeling:',
+  Extra: 'Extra',
+  Bron: 'Bron',
+  "bv. Boek 'Koken met Oma', p. 12 of een link": "bv. Boek 'Koken mee Oma', p. 12 of e link",
+  'Link naar foto (optioneel)': 'Link naar foto (’oeft nie)',
+  'Hoeveelheid "{qty}" bij {name} begrijp ik niet. Gebruik bv. 250, 1,5 of 1/2.':
+    '’Oeveel’eid "{qty}" bie {name} snap ’k nie. Gebruuk bv. 250, 1,5 of 1/2.',
+  'een ingrediënt': 'e ingrediënt',
+  'Ingevuld vanaf je foto. Controleer alles even: tekstherkenning maakt soms foutjes.':
+    'Ingevuld vanaf je foto. Kiek alles effen na: tekst’erkenning maakt wel ’s e foutje.',
+  'Herkende tekst bekijken': '’Erkende tekst bekieken',
+  'Aantal personen': 'Aantal personen',
+  'Minder personen': 'Minder personen',
+  'Meer personen': 'Meer personen',
+  'Stap omhoog': 'Stap omhooge',
+  'Stap omlaag': 'Stap omleege',
+  'Beschrijf de eerste stap…': 'Wa moe d’r eerst gebeuren?',
+  'Stap verwijderen': 'Stap wegdoen',
+  'Stap hierna invoegen': 'Stap ’ierna invoegen',
+  Stap: 'Stap',
+  'Enter gaat naar de volgende stap. Shift+Enter voor een nieuwe regel.':
+    'Enter gaot naar de volgende stap. Shift+Enter voor e nieuwe regel.',
+
+  // Nieuw recept: kiezen en importeren
+  'Zelf invoeren': 'Zelf intikken',
+  'Typ titel, ingrediënten en stappen over uit een boek, foto of website.':
+    'Tik titel, ingrediënten en stappen over uut e boek, foto of website.',
+  'Van foto': 'Van foto',
+  'Maak of kies een foto of screenshot van een recept. De AI leest het uit en koppelt de ingrediënten aan je lijst.':
+    'Maak of kies e foto of screenshot van e recept. De AI leest ’t uut en koppelt de ingrediënten aan je lijst.',
+  'Van link': 'Van link',
+  'Plak een link naar een recept op een website of Instagram. De AI haalt het recept op.':
+    'Plak e link naar e recept op e website of Instagram. De AI ’aalt ’t voor joe op.',
+  'Voorbereiden…': 'Effen voorbereiden…',
+  "Foto's voorbereiden…": "Foto's voorbereiden…",
+  'AI leest het recept…': 'AI leest ’t recept…',
+  'Tekstherkenning laden…': 'Tekst’erkenning laden…',
+  'Tekstherkenning laden (eerste keer kan even duren)…': 'Tekst’erkenning laden (de eerste keer duurt ’t effen)…',
+  'Foto {n} van {total} lezen…': 'Foto {n} van {total} lezen…',
+  'Tekst lezen…': 'Tekst lezen…',
+  'Er is (bijna) geen tekst gevonden. Probeer een scherpere foto, recht van boven en met goed licht.':
+    'Er is (bekan) gin tekst gevonden. Probeer e scherpere foto, recht van boven en mee goed licht.',
+  'Geen foto gekozen': 'Gin foto gekozen',
+  'Je bent offline, dus de tekst is op je telefoon gelezen. Controleer alles even: tekstherkenning maakt soms foutjes.':
+    'Ge zit offline, dus de tekst is op je telefoon gelezen. Kiek alles effen na: tekst’erkenning maakt wel ’s e foutje.',
+  'Ingelezen door AI. Controleer alles even voor je opslaat.': 'Ingelezen door AI. Kiek alles effen na voor da ge opslaat.',
+  'Daarom is de tekst nu op je telefoon gelezen.': 'Daarom is de tekst noe op je telefoon gelezen.',
+  'De AI was niet beschikbaar, daarom is de tekst op je telefoon gelezen.':
+    'De AI was d’r nie, daarom is de tekst op je telefoon gelezen.',
+  'Controleer alles even: tekstherkenning maakt soms foutjes.': 'Kiek alles effen na: tekst’erkenning maakt wel ’s e foutje.',
+  'Je huishouden kan vandaag nog {n} foto laten lezen.': 'Je ’uus’ouden kan vandaege nog {n} foto laoten lezen.',
+  "Je huishouden kan vandaag nog {n} foto's laten lezen.": "Je ’uus’ouden kan vandaege nog {n} foto's laoten lezen.",
+  'Je huishouden kan vandaag nog {n} link laten lezen.': 'Je ’uus’ouden kan vandaege nog {n} link laoten lezen.',
+  'Je huishouden kan vandaag nog {n} links laten lezen.': 'Je ’uus’ouden kan vandaege nog {n} links laoten lezen.',
+  'Plak eerst een link.': 'Plak d’r eerst e link in.',
+  'Dit is geen geldige link. Kopieer de link van de pagina en plak hem hier.':
+    'Da’s gin goeie link. Kopieer de link van de pagina en plak ’m ’ier.',
+  'Alleen links die met http:// of https:// beginnen worden ondersteund.':
+    'Alleen links die mee http:// of https:// beginnen werken.',
+  '"{host}" is geen geldig websiteadres.': '"{host}" is gin goed websiteadres.',
+  'Pagina ophalen…': 'Pagina op’alen…',
+  'Recept ophalen en lezen…': 'Recept op’alen en lezen…',
+  'Het recept is daarom zonder AI overgenomen van de website. Controleer de ingrediënten even.':
+    '’t Recept is daarom zonder AI overgenomen van de website. Kiek de ingrediënten effen na.',
+  'Deze AI-functie is nog niet ingesteld in Supabase.': 'Deze AI-functie is nog nie ingesteld in Supabase.',
+  'De AI gaf een fout.': 'De AI gaf e fout.',
+  'De AI-functie is niet bereikbaar. Controleer je internetverbinding.':
+    'De AI-functie is nie bereikbaar. Kiek effen naar je internetverbinding.',
+  'Leeg antwoord van de AI.': 'De AI gaf gin antwoord.',
+  'Plakken lukt niet automatisch. Houd het veld ingedrukt en kies Plakken.':
+    'Plakken lukt nie vanzelf. ’Oud ’t veld ingedrukt en kies Plakken.',
+  'Onbeperkt AI-foto’s': 'Onbeperkt AI-foto’s',
+  'Onbeperkt AI-links': 'Onbeperkt AI-links',
+  'Nog {n} van {limit} AI-foto’s vandaag': 'Nog {n} van {limit} AI-foto’s vandaege',
+  'Nog {n} van {limit} AI-links vandaag': 'Nog {n} van {limit} AI-links vandaege',
+  'AI-limiet voor vandaag bereikt, de tekst wordt op je telefoon gelezen':
+    'AI-limiet voor vandaege is op, de tekst wordt op je telefoon gelezen',
+  'AI-limiet voor links bereikt voor vandaag': 'AI-limiet voor links is op voor vandaege',
+  'Dit duurt meestal 5 tot 15 seconden.': 'Dit duurt meestal 5 tot 15 seconden.',
+  'De foto wordt alleen gelezen, niet bewaard.': 'De foto wordt alleen gelezen, nie bewaord.',
+  'Link naar het recept': 'Link naar ’t recept',
+  'https://… of instagram.com/p/…': 'https://… of instagram.com/p/…',
+  Plakken: 'Plakken',
+  'Werkt met de meeste receptensites en openbare Instagram-berichten (recept in het onderschrift).':
+    'Werkt mee de meeste receptensites en openbare Instagram-berichten (recept in ’t onderschrift).',
+  'Andere manier': 'Toch anders',
+  Ophalen: 'Op’alen',
+  "Tip voor foto's: leg het boek plat, fotografeer recht van boven met goed licht. Staat het recept op twee pagina's? Kies dan beide foto's tegelijk.":
+    "Tip voor foto's: leg ’t boek plat, fotografeer recht van boven mee goed licht. Staot ’t recept op twee pagina's? Kies dan alle twee de foto's tegeliek.",
+
+  // Ingrediënten
+  'Ingrediënt bewerken': 'Ingrediënt anpassen',
+  'Nieuw ingrediënt': 'Nieuw ingrediënt',
+  'Categorie / afdeling': 'Categorie / afdeling',
+  'Standaard eenheid': 'Standaard eenheid',
+  'Dit ingrediënt bestaat al.': 'Da ingrediënt ’ebbe ge al.',
+  'Dit ingrediënt wordt nog in een recept gebruikt.': 'Da ingrediënt zit nog in e recept.',
+  'Ingrediënten worden automatisch toegevoegd als je een recept opslaat. Je kunt ze hier ook zelf aanmaken.':
+    'Ingrediënten komen d’r vanzelf bie as ge e recept opslaat. Ge kun ze ’ier ok zelf aanmaken.',
+
+  // Boodschappen
+  'Boodschappenlijst leegmaken': 'Commissielijst leegmaken',
+  Leegmaken: 'Leegmaken',
+  'bv. 2 kg aardappels': 'bv. 2 kg patatten',
+  'De lijst is leeg. Voeg iets toe of zet een recept op de lijst.':
+    'De lijst is leeg. Zet d’r iets op, of zet e recept op de lijst.',
+  'In het mandje ({n})': 'In ’t mandje ({n})',
+  Wissen: 'Wissen',
+  'De hele boodschappenlijst leegmaken ({n} item)? Dit geldt voor iedereen in je huishouden.':
+    'De ’ele commissielijst leegmaken ({n} item)? Dit geldt voor iedereen in je ’uus’ouden.',
+  'De hele boodschappenlijst leegmaken ({n} items)? Dit geldt voor iedereen in je huishouden.':
+    'De ’ele commissielijst leegmaken ({n} items)? Dit geldt voor iedereen in je ’uus’ouden.',
+
+  // Weekmenu
+  'Hele week op de boodschappenlijst gezet': 'De ’ele week staot op de commissielijst',
+  Vorige: 'Vorige',
+  Volgende: 'Volgende',
+  'Week {n}': 'Week {n}',
+  '+ Recept kiezen…': '+ Recept kiezen…',
+  'Hele week op boodschappenlijst': '’Ele week op de commissielijst',
+  Uitnodiging: 'Uutnodiging',
+  'Je zit al in het huishouden "{name}". Je kunt maar bij één huishouden tegelijk horen.':
+    'Ge zit al in ’t ’uus’ouden "{name}". Ge kun mor bie één ’uus’ouden tegeliek ’oren.',
+  'Je bent uitgenodigd voor een huishouden! Maak een account aan (of log in), dan sluit je daarna meteen aan.':
+    'Ge zie uutgenodigd voor e ’uus’ouden! Maak e account aan (of log in), dan sluut ge daarna seffens aan.',
+  'Bestaat al': 'Die is d’r al',
+  Beheer: 'Be’eer',
+  'Deze lijsten gelden voor alle huishoudens. Hernoemen werkt meteen door in alle ingrediënten en boodschappenlijsten.':
+    'Deze lijsten gelden voor alle ’uus’oudens. ’Ernoemen werkt seffens door in alle ingrediënten en commissielijsten.',
+  'Categorieën (afdelingen)': 'Categorieën (afdelingen)',
+  Eenheden: 'Eenheden',
+  '"{name}" weghalen? Recepten die deze eenheid al gebruiken, houden hem.':
+    '"{name}" weg’alen? Recepten die deze eenheid al gebruuken, ’ouden ’m gewoon.',
+  '"{name}" weghalen? Ingrediënten in deze categorie gaan naar "{target}".':
+    '"{name}" weg’alen? Ingrediënten uut deze categorie gaon naar "{target}".',
+  Omhoog: 'Omhooge',
+  Omlaag: 'Omleege',
+  'Nieuwe naam': 'Nieuwe naam',
+  'Huishoudens en abonnementen': '’Uus’oudens en abonnementen',
+  '{members} leden · {recipes} recepten · {ai} AI-imports vandaag': '{members} leden · {recipes} recepten · {ai} AI-imports vandaege',
+  Abonnement: 'Abonnement',
+  'Categorieën, eenheden en abonnementen voor alle huishoudens.': 'Categorieën, eenheden en abonnementen voor alle ’uus’oudens.',
+  'De chat is nog niet ingesteld in Supabase.': 'De chat is nog nie ingesteld in Supabase.',
+  Chef: 'Chefke',
+  'Ik wil een recept toevoegen': '’k Wil e recept toevoegen',
+  'Maak een weekmenu voor me': 'Maak effen e weekmenu voor me',
+  'Wat zullen we vandaag eten?': 'Wa eten me vandaege?',
+  'Geef me een idee voor iets nieuws': '’Ebbe ge e idee voor iets nieuws?',
+  'Nieuw gesprek': 'Opnieuw beginnen',
+  'Hoi {name}! Wat wil je doen?': 'Dag {name}! Wa wil je doen?',
+  'Hoi! Wat wil je doen?': 'Dag! Wa wil je doen?',
+  'Ik kan je helpen met recepten toevoegen, een weekmenu maken, ideeën en de boodschappenlijst.':
+    '’k ’elp joe mee recepten toevoegen, e weekmenu maken, ideeën en de commissielijst.',
+  'Chef denkt na…': 'Chefke is an ’t peinzen…',
+  'Daglimiet; link of foto kan nog': 'Daglimiet; link of foto kan nog wel',
+  'Vraag of plak een link…': 'Vraag of plak e link…',
+  'Stuur me een foto of link (bv. Instagram) van een recept, dan zet ik het voor je klaar.':
+    'Stuur me e foto of link (bv. Instagram) van e recept, dan zet ’k ’t voor joe klaor.',
+  'Foto van een recept sturen': 'Foto van e recept sturen',
+  'Ik heb het recept "{title}" ingelezen. Kijk het even na en sla het op.':
+    '’k ’ebbe ’t recept "{title}" ingelezen. Kiek ’t effen na en sla ’t op.',
+  'zonder naam': 'zonder naam',
+  Recept: 'Recept',
+  '📷 {n} foto van een recept': '📷 {n} foto van e recept',
+  '📷 {n} foto’s van een recept': '📷 {n} foto’s van e recept',
+  Bericht: 'Bericht',
+  Versturen: 'Versturen',
+  'Nog {n} van {limit} berichten vandaag': 'Nog {n} van {limit} berichten vandaege',
+  'Dit recept is voorgesteld door Chef. Kijk het even na en sla het op.':
+    'Dit recept komt van Chefke. Kiek ’t effen na en sla ’t op.',
+  Gedaan: 'Gedaon',
+  Openen: 'Openen',
+  'Voorstel weekmenu': 'Voorstel weekmenu',
+  'Bekijk weekmenu': 'Bekiek weekmenu',
+  'Zet in weekmenu': 'Zet in weekmenu',
+  'Bekijken en opslaan': 'Bekieken en opslaan',
+  'Voor de boodschappenlijst': 'Voor de commissielijst',
+  'Bekijk lijst': 'Bekiek lijst',
+  'Op de boodschappenlijst': 'Op de commissielijst',
+  '{n} ingrediënt': '{n} ingrediënt',
+  '{n} ingrediënten': '{n} ingrediënten',
+  '{n} stap': '{n} stap',
+  '{n} stappen': '{n} stappen',
+  'Menu onderaan': 'Menu onderaan',
+  'Kies wat je onderin wilt zien (hooguit {n}). De rest vind je hier onder Meer.':
+    'Kies wa ge onderin wil zien (’ooguut {n}). De rest vin je ’ier onder Meer.',
+  'Chat-meldingen': 'Chat-meldingen',
+  Status: 'Status',
+  Open: 'Open',
+  Afgehandeld: 'Afge’andeld',
+  'Gesprekken waarin Chef niet verder kon. Kopieer ze en plak ze in een gesprek met Claude, of schrijf zelf een les hieronder.':
+    'Gesprekken waarin Chefke vastliep. Kopieer ze en plak ze in e gesprek mee Claude, of schrief zelf e les ’ieronder.',
+  'Geen meldingen.': 'Gin meldingen.',
+  Gekopieerd: 'Gekopieerd',
+  'Alles kopiëren': 'Alles kopiëren',
+  'gemeld door Chef': 'gemeld door Chefke',
+  'gemeld door gebruiker': 'gemeld door gebruuker',
+  Heropenen: '’Eropenen',
+  'Gesprek bekijken': 'Gesprek bekieken',
+  Gebruiker: 'Gebruuker',
+  'Lessen voor Chef': 'Lessen voor Chefke',
+  'Korte instructies die Chef bij elk gesprek meekrijgt, bv. "Als iemand vraagt naar calorieën: zeg dat de app dat nog niet bijhoudt." Wijzigingen werken meteen.':
+    'Korte instructies die Chefke bie elk gesprek meekriegt, bv. "Als iemand vraagt naar calorieën: zeg dat de app dat nog niet bijhoudt." Wiezigingen werken seffens.',
+  Actief: 'Actief',
+  'Deze les verwijderen?': 'Deze les wegdoen?',
+  'Nieuwe les…': 'Nieuwe les…',
+  'Nieuwe les': 'Nieuwe les',
+  'Les toevoegen': 'Les toevoegen',
+  Les: 'Les',
+  'Wat wilde je doen? (mag leeg blijven)': 'Wa wou je doen? (mag leeg blieven)',
+  'Doorgegeven, bedankt!': 'Doorgegeven, merci!',
+  'Hier kwam ik niet uit': '’Ier kwam ’k nie uut',
+  'Hoi {name}!': 'Dag {name}!',
+  'Hoi!': 'Dag!',
+  'Chat met Chef zit niet in jouw abonnement ({plan}). Met Hulpkok of Chef-kok help ik je met weekmenu’s, ideeën en recepten.':
+    'Klappen mee Chefke zit nie in je abonnement ({plan}). Mee Hulpkok of Chef-kok ’elp ’k joe mee weekmenu’s, ideeën en recepten.',
+  'Wat wil je doen?': 'Wa wil je doen?',
+  'Recept toevoegen': 'Recept toevoegen',
+  'Weekmenu maken': 'Weekmenu maken',
+  Boodschappenlijst: 'Commissielijst',
+  'Zet op je beginscherm': 'Zet ’m op je beginscherm',
+  Sluiten: 'Sluten',
+  'Je zit nu in de browser van een andere app (bv. Instagram). Daar lukt het niet.':
+    'Ge zit noe in de browser van e andere app (bv. Instagram). Daor lukt da nie.',
+  'Tik daar op "Zet op je beginscherm".': 'Tik daor op "Zet ’m op je beginscherm".',
+  'Tik onderin (of bovenin) op het deel-icoon': 'Tik onderin (of bovenin) op ’t deel-icoontje',
+  'Scroll omlaag en kies "Zet op beginscherm"': 'Scroll omleege en kies "Zet op beginscherm"',
+  'Tik rechtsboven op "Voeg toe". Open Recepkes voortaan via het icoon.':
+    'Tik rechtsboven op "Voeg toe". Doe Recepkes vanaf noe open via ’t icoontje.',
+  'Tik rechtsboven op het menu': 'Tik rechtsboven op ’t menu',
+  'Kies "App installeren" of "Toevoegen aan startscherm"': 'Kies "App installeren" of "Toevoegen aan startscherm"',
+  'Open Recepkes voortaan via het icoon.': 'Doe Recepkes vanaf noe open via ’t icoontje.',
+  Begrepen: '’t Is in orde!',
+  'Recepkes als app': 'Recepkes as app',
+  'Zet hem op je beginscherm, dan heb je hem altijd bij de hand.': 'Zet ’m op je beginscherm, dan ’ei je ’m altied bie de ’and.',
+  Later: 'Seffens',
+
+  // Koppelingen (Siri)
+  Kopiëren: 'Kopiëren',
+  'Koppeling "{name}" intrekken? Opdrachten die deze code gebruiken werken dan niet meer.':
+    'Koppeling "{name}" intrekken? Opdrachten die deze code gebruuken doen ’t dan nie meer.',
+  Koppelingen: 'Koppelingen',
+  'Koppelingen (Siri)': 'Koppelingen (Siri)',
+  'Siri op je iPhone': 'Siri op je iPhone',
+  'Zeg "Hé Siri, zet op Recepkes" en noem wat je nodig hebt, bijvoorbeeld "twee kilo patatten en melk". Het komt meteen op de boodschappenlijst van je huishouden.':
+    'Zeg "Hé Siri, zet op Recepkes" en noem wa ge nodig ’ei, bievoorbeeld "twee kilo patatten en melk". ’t Komt seffens op de commissielijst van je ’uus’ouden.',
+  'Naam van de koppeling': 'Naam van de koppeling',
+  'Koppelcode maken': 'Koppelcode maken',
+  'Je koppelcode': 'Je koppelcode',
+  'Je ziet deze code maar één keer. Iedereen met de code kan iets op jullie lijst zetten, dus deel hem niet.':
+    'Ge ziet deze code mor één keer. Iedereen mee de code kan iets op julder lijst zetten, dus deel ’m nie.',
+  Code: 'Code',
+  'Adres (URL)': 'Adres (URL)',
+  'Zo maak je de opdracht': 'Zo maak je de opdracht',
+  'Open de app Opdrachten en tik op + voor een nieuwe opdracht.': 'Open de app Opdrachten en tik op + voor e nieuwe opdracht.',
+  'Voeg de actie "Vraag om invoer" toe. Vraag: "Wat moet er op de lijst?"':
+    'Voeg de actie "Vraag om invoer" toe. Vraag: "Wat moet er op de lijst?"',
+  'Voeg "Haal inhoud van URL op" toe en plak het adres hierboven als URL.':
+    'Voeg "Haal inhoud van URL op" toe en plak ’t adres ’ierboven as URL.',
+  'Tik op de pijl bij die actie: zet Methode op POST en Hoofdtekst verzoek op JSON.':
+    'Tik op de piel bie die actie: zet Methode op POST en Hoofdtekst verzoek op JSON.',
+  'Voeg twee tekstvelden toe: "code" met je koppelcode, en "text" met de variabele "Gevraagde invoer".':
+    'Voeg twee tekstvelden toe: "code" mee je koppelcode, en "text" mee de variabele "Gevraagde invoer".',
+  'Voeg "Toon resultaat" toe, zodat Siri vertelt wat er op de lijst is gezet.':
+    'Voeg "Toon resultaat" toe, dan vertelt Siri wa d’r op de lijst staot.',
+  'Noem de opdracht "Zet op Recepkes". Klaar: zeg "Hé Siri, zet op Recepkes".':
+    'Noem de opdracht "Zet op Recepkes". Allee, klaor: zeg "Hé Siri, zet op Recepkes".',
+  Klaar: 'Klaor',
+  'Jouw koppelingen': 'Je koppelingen',
+  'Nog geen koppelingen.': 'Nog gin koppelingen.',
+  'Laatst gebruikt {date}': 'Lest gebruukt {date}',
+  'Nog niet gebruikt': 'Nog nie gebruukt',
+  Intrekken: 'Intrekken',
+
+  // Per apparaat
+  'Installeer als app': 'Installeer as app',
+  'Als app installeren': 'As app installeren',
+  'Tik op de drie puntjes en kies "Openen in Safari".': 'Tik op de drie puntjes en kies "Openen in Safari".',
+  'Tik op de drie puntjes en kies "Openen in Chrome".': 'Tik op de drie puntjes en kies "Openen in Chrome".',
+  'Open Recepkes in Safari, tik op de deelknop en kies "Zet op beginscherm".':
+    'Open Recepkes in Safari, tik op de deelknop en kies "Zet op beginscherm".',
+  'Open het Chrome-menu (⋮) en kies "App installeren".': 'Open ’t Chrome-menu (⋮) en kies "App installeren".',
+  'Chrome of Edge: klik op het installeer-icoon rechts in de adresbalk. Safari op de Mac: Archief → "Voeg toe aan Dock".':
+    'Chrome of Edge: klik op ’t installeer-icoontje rechts in de adresbalk. Safari op de Mac: Archief → "Voeg toe aan Dock".',
+  'Een koppelcode maken kan alleen op je iPhone. Open Recepkes daar onder Meer → Koppelingen.':
+    'E koppelcode maken kan alleen op je iPhone. Open Recepkes daor onder Meer → Koppelingen.',
+
+  // Gedeeld recept openen in de app (iPhone)
+  'Staat Recepkes op je beginscherm?': 'Staot Recepkes op je beginscherm?',
+  'Link gekopieerd. Open nu Recepkes op je beginscherm en plak de link bij Chefke.':
+    'Link gekopieerd. Open noe Recepkes op je beginscherm en plak de link bie Chefke.',
+  'Kopieer de link en plak hem in de app bij Chefke, dan opent het recept daar.':
+    'Kopieer de link en plak ’m in de app bie Chefke, dan gaot ’t recept daor open.',
+  'Kopieer link voor de app': 'Kopieer de link voor de app',
+
+  // Wachtwoord vergeten
+  'Deze link is verlopen of al gebruikt. Vraag hieronder een nieuwe aan.':
+    'Deze link is verlopen of al gebruukt. Vraag ’ieronder e nieuwe aan.',
+  'Deze link werkt niet (meer). Probeer het opnieuw.': 'Deze link doe ’t nie (meer). Probeer ’t nog ’s.',
+  'Er zijn net al te veel mails verstuurd. Probeer het over een tijdje nog eens.':
+    'Er zin net al te veel mails verstuurd. Probeer ’t seffens nog ’s.',
+  'Als er een account is met dit adres, krijg je zo een mail met een link om een nieuw wachtwoord te kiezen.':
+    'As d’r e account is mee dit adres, kriej je seffens e mail mee e link om e nieuw wachtwoord te kiezen.',
+  'Vul je e-mailadres in. Je krijgt een mail met een link om een nieuw wachtwoord te kiezen.':
+    'Vul je e-mailadres in. Ge kriegt e mail mee e link om e nieuw wachtwoord te kiezen.',
+  'Stuur herstellink': 'Stuur de ’erstellink',
+  'Wachtwoord vergeten?': 'Wachtwoord vergeten?',
+  'Terug naar inloggen': 'Terug naar inloggen',
+  'De wachtwoorden zijn niet hetzelfde.': 'De wachtwoorden zin nie ’etzelfde.',
+  'Kies een ander wachtwoord dan je oude.': 'Kies e ander wachtwoord dan je oude.',
+  'Dit wachtwoord is te zwak. Kies er een van minstens 6 tekens.': 'Dit wachtwoord is te zwak. Kies d’r ’n van minstens 6 tekens.',
+  'Je wachtwoord is gewijzigd.': 'Je wachtwoord is veranderd. ’t Is in orde!',
+  'Nieuw wachtwoord': 'Nieuw wachtwoord',
+  'Kies een nieuw wachtwoord voor {email}.': 'Kies e nieuw wachtwoord voor {email}.',
+  'Nog een keer': 'Nog ’s',
+  'Wachtwoord opslaan': 'Wachtwoord opslaan',
+  Overslaan: 'Overslaon',
+};

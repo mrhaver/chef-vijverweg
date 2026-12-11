@@ -3,10 +3,10 @@
 // om naar Brabants als de app daarom vraagt (body.lang, standaard Brabants).
 // De receptinhoud van de AI blijft altijd in standaard Nederlands.
 
-export type Lang = 'brabants' | 'nl';
+export type Lang = 'brabants' | 'zeeuws' | 'nl';
 
 export function kiesTaal(value: unknown): Lang {
-  return value === 'nl' ? 'nl' : 'brabants';
+  return value === 'nl' || value === 'zeeuws' ? value : 'brabants';
 }
 
 const VAST: Record<string, string> = {
@@ -55,6 +55,20 @@ const VAST: Record<string, string> = {
   'Er ging iets mis bij de chat. Probeer het nog eens.': 'Er ging iets mis bij het kletsen. Probeer het nog ’s.',
 };
 
+// Zeeuws-Vlaams: de meest voorkomende meldingen; de rest blijft gewoon Nederlands.
+const ZEEUWS: Record<string, string> = {
+  'Niet ingelogd': 'Ge zie nie ingelogd',
+  'Je hoort nog niet bij een huishouden': 'Ge ’oort nog nie bie e ’uus’ouden',
+  'Ongeldige aanvraag': 'Daor klopt iets nie aan dit verzoek',
+  'Vul een link in.': 'Vul effen e link in.',
+  'Er is geen recept op de foto gevonden.': 'Er staot gin recept op deze foto.',
+  'Op deze pagina is geen recept gevonden. Klopt de link?': 'Op deze pagina staot gin recept. Klopt de link wel?',
+  'Er ging iets mis bij het lezen van de link. Probeer het nog eens.': 'Er gieng iets mis bie ’t lezen van de link. Probeer ’t nog ’s.',
+  'AI-fout': 'De AI deed moeilijk',
+  'Daar kan ik je niet mee helpen.': 'Daor kan ’k joe nie mee ’elpen.',
+  'Er ging iets mis bij de chat. Probeer het nog eens.': 'Er gieng iets mis bie ’t klappen. Probeer ’t nog ’s.',
+};
+
 const PATRONEN: [RegExp, string][] = [
   [/^"(.+)" is geen geldig websiteadres\.$/, '"$1" is gin goei websiteadres.'],
   [/^De website gaf een fout \((\d+)\)\. Probeer het later nog eens\.$/, 'De website gaf een fout ($1). Probeer het straks nog ’s.'],
@@ -64,6 +78,7 @@ const PATRONEN: [RegExp, string][] = [
 
 export function melding(text: string, lang: Lang): string {
   if (lang === 'nl') return text;
+  if (lang === 'zeeuws') return ZEEUWS[text] ?? text;
   if (text in VAST) return VAST[text];
   for (const [re, to] of PATRONEN) if (re.test(text)) return text.replace(re, to);
   return text;

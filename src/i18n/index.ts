@@ -1,4 +1,5 @@
 import { brabants } from './brabants';
+import { zeeuws } from './zeeuws';
 
 /**
  * Meertaligheid in "gettext-stijl": de Nederlandse tekst is de sleutel.
@@ -6,16 +7,17 @@ import { brabants } from './brabants';
  * Variabelen: t('Nog {n} over', { n: 3 }).
  * Nieuwe taal toevoegen: maak een woordenboek zoals brabants.ts en zet hem in LANGUAGES en DICTS.
  */
-export type Lang = 'brabants' | 'nl';
+export type Lang = 'brabants' | 'zeeuws' | 'nl';
 
 export const LANGUAGES: { id: Lang; label: string }[] = [
   { id: 'brabants', label: 'Brabants' },
+  { id: 'zeeuws', label: 'Zeeuws-Vlaams' },
   { id: 'nl', label: 'Nederlands' },
 ];
 
 export const DEFAULT_LANG: Lang = 'brabants';
 
-const DICTS: Record<Lang, Record<string, string>> = { brabants, nl: {} };
+const DICTS: Record<Lang, Record<string, string>> = { brabants, zeeuws, nl: {} };
 const STORAGE_KEY = 'recepkes-taal';
 
 function readLang(): Lang {

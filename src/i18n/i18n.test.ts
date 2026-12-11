@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { brabants } from './brabants';
+import { zeeuws } from './zeeuws';
 import { extractKeys } from './keys';
 import { plural, setLang, t } from './index';
 
@@ -27,8 +28,13 @@ describe('vertalingen', () => {
   });
 
   it('vertalingen gebruiken dezelfde variabelen', () => {
-    const wrong = Object.entries(brabants).filter(([k, v]) => vars(k).join() !== vars(v).join());
+    const wrong = [...Object.entries(brabants), ...Object.entries(zeeuws)].filter(([k, v]) => vars(k).join() !== vars(v).join());
     expect(wrong).toEqual([]);
+  });
+
+  it('Zeeuws-Vlaams heeft precies dezelfde teksten als Brabants', () => {
+    expect(Object.keys(brabants).filter((k) => !(k in zeeuws))).toEqual([]);
+    expect(Object.keys(zeeuws).filter((k) => !(k in brabants))).toEqual([]);
   });
 
   it('geen vertalingen die nergens meer gebruikt worden', () => {
@@ -41,6 +47,8 @@ describe('vertalingen', () => {
     setLang('nl', false);
     expect(t('Recepten')).toBe('Recepten');
     expect(t('Week {n}', { n: 7 })).toBe('Week 7');
+    setLang('zeeuws', false);
+    expect(t('Boodschappen')).toBe('Commissies');
     setLang('brabants', false);
   });
 });

@@ -27,7 +27,8 @@ Antwoord de gebruiker in het **Nederlands**.
 
 ## Regels
 - **Vertalingen:** Nederlandse tekst is de sleutel (`t('...')`, `plural(...)`). Elke sleutel moet in
-  `src/i18n/brabants.ts` staan (Brabants is de standaardtaal); `src/i18n/i18n.test.ts` controleert dat.
+  `src/i18n/brabants.ts` én `src/i18n/zeeuws.ts` (Zeeuws-Vlaams) staan (Brabants is de standaardtaal);
+  `src/i18n/i18n.test.ts` controleert dat. Chefke en de Edge Functions kennen ook `zeeuws` (`_shared/taal.ts`).
 - **Migraties:** nieuw bestand in `supabase/migrations/` plus een rollback met dezelfde naam in
   `supabase/rollbacks/`. Bestaande migraties nooit aanpassen.
 - **Geheimen:** nooit secret keys, API-keys of wachtwoorden in de repo of in de chat. De publishable key mag
