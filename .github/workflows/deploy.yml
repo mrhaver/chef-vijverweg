@@ -25,6 +25,7 @@ env:
   BETA_PROJECT_NAME: recepkes-beta
   BETA_DOMAIN: beta-app.recepkes.nl
   BETA_REPO: mrhaver/recepkes-beta
+  MAIL_AFZENDER: noreply@recepkes.nl
 
 jobs:
   build:
@@ -133,6 +134,15 @@ jobs:
           jq -n --arg v "$ANTHROPIC_API_KEY_BETA" '[{name: "ANTHROPIC_API_KEY", value: $v}]' \
             | api -X POST "$A/projects/$REF/secrets" -d @- > /dev/null
           echo "Inlogadres en ANTHROPIC_API_KEY ingesteld."
+
+      - name: Mail instellen (afzender en opmaak)
+        env:
+          REF: ${{ steps.project.outputs.ref }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+        run: supabase/mail/instellen.sh "$REF" "https://$BETA_DOMAIN" "Recepkes beta"
 
       - uses: supabase/setup-cli@v1
         with:
@@ -306,6 +316,15 @@ jobs:
         if: steps.check.outputs.enabled == 'true'
         # De functies controleren zelf of je bent ingelogd, daarom zonder JWT-controle van Supabase
         run: supabase functions deploy --use-api --no-verify-jwt --yes
+
+      - name: Mail instellen (afzender en opmaak)
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+        run: supabase/mail/instellen.sh "$SUPABASE_PROJECT_REF" "https://app.recepkes.nl" "Recepkes"
 
   deploy:
     name: Productie (app.recepkes.nl)

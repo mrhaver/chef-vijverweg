@@ -34,6 +34,9 @@ Antwoord de gebruiker in het **Nederlands**.
 - **Geheimen:** nooit secret keys, API-keys of wachtwoorden in de repo of in de chat. De publishable key mag
   in `.env.production`. De Anthropic-key van productie staat alleen in Supabase; beta krijgt
   `ANTHROPIC_API_KEY_BETA` via GitHub-secrets. Geen e-mailadressen van gebruikers in de (openbare) repo.
+- **Mail:** afzender `noreply@recepkes.nl` via Mailgun (EU), domein `recepkes.nl` (SPF/DKIM/DMARC in DNS).
+  SMTP-gegevens staan in GitHub-secrets `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` (zelfde voor beta en productie).
+  `supabase/mail/instellen.sh` zet bij elke uitrol de afzender en de templates uit `supabase/mail/templates.mjs` in Supabase.
 - Beta-uiterlijk via `VITE_OMGEVING=beta` (label, naam, kleur) en `beta-icons/` (iconen met BETA-label).
 
 ## Controleren voor je pusht
