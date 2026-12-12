@@ -53,6 +53,8 @@ a { color: var(--green); }
 .plan-card h2, .plan-card p { margin: 0; }
 .plan-card.current { border: 2px solid var(--green); }
 .plan-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; font-weight: 600; color: var(--green); background: var(--green-soft); padding: 2px 8px; border-radius: 999px; }
+.suggest-bar { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; margin: 8px 0 0; box-shadow: none; }
+.suggest-bar .row { flex-wrap: wrap; gap: 8px; }
 .bulk-toggle { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 4px; }
 .bulk-card textarea { width: 100%; resize: vertical; }
 .bulk-list { max-height: 50vh; overflow-y: auto; list-style: none; padding-left: 0; margin: 0; }

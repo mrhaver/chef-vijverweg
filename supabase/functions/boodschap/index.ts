@@ -4,6 +4,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { kiesTaal, type Lang } from '../_shared/taal.ts';
 import { MAX_TEKST, parseBoodschappen } from '../_shared/boodschappen.ts';
+import { raadCategorie } from '../_shared/categorie.ts';
+import { laadCatalogus } from '../_shared/catalogus.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -76,7 +78,10 @@ Deno.serve(async (req) => {
     auth: { persistSession: false },
   });
   // Ook zonder items de code controleren, zodat een foute code altijd een duidelijke melding geeft.
-  const { data, error } = await supabase.rpc('link_add_shopping', { p_token: code, p_items: items });
+  // Afdeling raden voor producten die het huishouden nog niet kent (de database gebruikt die alleen dan)
+  const { categories } = await laadCatalogus(supabase);
+  const withCategory = items.map((i) => ({ ...i, category: raadCategorie(i.name, categories) }));
+  const { data, error } = await supabase.rpc('link_add_shopping', { p_token: code, p_items: withCategory });
   if (error) {
     console.error('link_add_shopping', error.message);
     return antwoord('fout', lang, 500);

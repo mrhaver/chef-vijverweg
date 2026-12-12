@@ -473,4 +473,7 @@ export const brabants: Record<string, string> = {
   "Abonnement beheren of opzeggen": "Abonnement beheren of opzeggen",
   "Je regelt dit veilig bij Stripe: wisselen, opzeggen, betaalmethode en facturen.": "Ge regelt dit veilig bij Stripe: wisselen, opzeggen, betaalmethode en facturen.",
   "Online betalen komt binnenkort. Tot die tijd kan de beheerder je abonnement aanpassen.": "Online betalen komt binnenkort. Tot die tijd kan de beheerder oew abonnement aanpassen.",
+  "Bedoel je {naam}?": "Bedoelde gij {naam}?",
+  "Ja, {naam}": "Ja, {naam}",
+  "Nee, \"{tekst}\"": "Nee, \"{tekst}\"",
 };

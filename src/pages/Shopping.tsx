@@ -10,6 +10,29 @@ import { categoryOrder, useCatalog } from '../lib/catalog';
 import { useAsync } from '../lib/useAsync';
 import { plural, t } from '../i18n';
 import ShoppingBulk from '../components/ShoppingBulk';
+import { matchItem, type KnownItem } from '../lib/suggest';
+import { raadCategorie } from '../../supabase/functions/_shared/categorie';
+
+interface Parsed { quantity: number | null; unit: string | null; name: string }
+
+/** "2 kg aardappels" → hoeveelheid 2, eenheid kg, naam aardappels */
+function parseLine(raw: string): Parsed | null {
+  const text = raw.trim();
+  const m = text.match(/^([\d.,/½¼¾⅓⅔ ]+)?\s*([a-zA-Z]{1,6}\s)?\s*(.+)$/);
+  if (!m) return null;
+  let quantity = m[1] ? parseQuantity(m[1]) : null;
+  let unit: string | null = m[2]?.trim() ?? null;
+  let name = m[3].trim();
+  if (quantity == null) {
+    unit = null;
+    name = text;
+  } else if (unit && !['g', 'kg', 'ml', 'dl', 'l', 'el', 'tl', 'stuk', 'stuks', 'blik', 'pak', 'bos', 'zak', 'fles'].includes(unit.toLowerCase())) {
+    name = `${unit} ${name}`;
+    unit = null;
+  }
+  if (quantity === 0) quantity = null;
+  return { quantity, unit, name };
+}
 
 export default function Shopping() {
   const { categories } = useCatalog();
@@ -17,6 +40,7 @@ export default function Shopping() {
   const { data: items, error, reload, setData } = useAsync(listShopping);
   const { data: ingredients } = useAsync(listIngredients);
   const [text, setText] = useState('');
+  const [suggestion, setSuggestion] = useState<{ parsed: Parsed; item: KnownItem } | null>(null);
   // Afvinken in stappen: eerst vinkje + doorstrepen, dan dichtschuiven, dan onderaan verschijnen
   const [phase, setPhase] = useState<Record<string, 'checking' | 'leaving'>>({});
   const [arrived, setArrived] = useState<Set<string>>(new Set());
@@ -95,33 +119,49 @@ export default function Shopping() {
   const rowClass = (i: ShoppingItem) =>
     [i.checked ? 'is-checked' : '', phase[i.id] === 'leaving' ? 'leaving' : '', arrived.has(i.id) ? 'arrived' : ''].join(' ');
 
-  async function add(e: FormEvent) {
-    e.preventDefault();
-    // "2 kg aardappels" → hoeveelheid 2, eenheid kg, naam aardappels
-    const m = text.trim().match(/^([\d.,/½¼¾⅓⅔ ]+)?\s*([a-zA-Z]{1,6}\s)?\s*(.+)$/);
-    if (!m) return;
-    let quantity = m[1] ? parseQuantity(m[1]) : null;
-    let unit: string | null = m[2]?.trim() ?? null;
-    let name = m[3].trim();
-    if (quantity == null) {
-      unit = null;
-      name = text.trim();
-    } else if (unit && !['g', 'kg', 'ml', 'dl', 'l', 'el', 'tl', 'stuk', 'stuks', 'blik', 'pak', 'bos', 'zak', 'fles'].includes(unit.toLowerCase())) {
-      name = `${unit} ${name}`;
-      unit = null;
+  /** Wat de app weet: ingrediënten van het huishouden en wat er al op de lijst staat (met een echte afdeling). */
+  const known = useMemo<KnownItem[]>(() => {
+    const list: KnownItem[] = (ingredients ?? []).map((i) => ({ id: i.id, name: i.name, category: i.category }));
+    const names = new Set(list.map((k) => k.name.toLowerCase()));
+    for (const i of items ?? []) {
+      if (!i.ingredient_id && i.category !== 'Overig' && !names.has(i.name.toLowerCase())) {
+        names.add(i.name.toLowerCase());
+        list.push({ id: null, name: i.name, category: i.category });
+      }
     }
-    if (quantity === 0) quantity = null;
-    const ing = ingredients?.find((i) => i.name.toLowerCase() === name.toLowerCase());
+    return list;
+  }, [ingredients, items]);
+
+  async function put(p: Parsed, item: { id: string | null; name: string; category: string }) {
     const added = [...(items ?? [])];
     const before = added.length;
-    await addShoppingItem(
-      householdId,
-      { ingredient_id: ing?.id ?? null, name: ing?.name ?? name, category: ing?.category ?? 'Overig', quantity, unit },
-      added,
-    );
+    await addShoppingItem(householdId, { ingredient_id: item.id, name: item.name, category: item.category, quantity: p.quantity, unit: p.unit }, added);
     added.slice(before).forEach((i) => markArrived(i.id));
-    setText('');
     reload();
+  }
+
+  async function add(e: FormEvent) {
+    e.preventDefault();
+    const p = parseLine(text);
+    if (!p) return;
+    setText('');
+    const m = matchItem(p.name, known, categories);
+    if (m.kind === 'near') {
+      setSuggestion({ parsed: p, item: m.item });
+      return;
+    }
+    setSuggestion(null);
+    if (m.kind === 'exact') await put(p, m.item);
+    else await put(p, { id: null, name: p.name, category: m.category ?? 'Overig' });
+  }
+
+  /** Antwoord op "Bedoel je …?": ja = het bekende ingrediënt, nee = zoals getypt (met een geraden afdeling). */
+  async function answer(yes: boolean) {
+    if (!suggestion) return;
+    const { parsed, item } = suggestion;
+    setSuggestion(null);
+    if (yes) await put(parsed, item);
+    else await put(parsed, { id: null, name: parsed.name, category: raadCategorie(parsed.name, categories) ?? 'Overig' });
   }
 
   return (
@@ -149,6 +189,15 @@ export default function Shopping() {
         </datalist>
         <button className="primary" disabled={!text.trim()} aria-label={t('Toevoegen')}><Plus size={20} /></button>
       </form>
+      {suggestion && (
+        <div className="card suggest-bar" role="status">
+          <span>{t('Bedoel je {naam}?', { naam: suggestion.item.name })}</span>
+          <div className="row">
+            <button className="primary" onClick={() => answer(true)}>{t('Ja, {naam}', { naam: suggestion.item.name })}</button>
+            <button onClick={() => answer(false)}>{t('Nee, "{tekst}"', { tekst: suggestion.parsed.name })}</button>
+          </div>
+        </div>
+      )}
       <ShoppingBulk householdId={householdId} onAdded={reload} />
       {error && <p className="error">{error}</p>}
       {items == null && !error && <GroupedListSkeleton />}

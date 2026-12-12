@@ -490,4 +490,7 @@ export const zeeuws: Record<string, string> = {
   "Abonnement beheren of opzeggen": "Abonnement beheren of opzeggen",
   "Je regelt dit veilig bij Stripe: wisselen, opzeggen, betaalmethode en facturen.": "Ge regelt dit veilig bie Stripe: wisselen, opzeggen, betaalmethode en facturen.",
   "Online betalen komt binnenkort. Tot die tijd kan de beheerder je abonnement aanpassen.": "Online betalen komt seffens. Tot dan kan de beheerder je abonnement aanpassen.",
+  "Bedoel je {naam}?": "Bedoel je gie {naam}?",
+  "Ja, {naam}": "Ja, {naam}",
+  "Nee, \"{tekst}\"": "Nee, \"{tekst}\"",
 };

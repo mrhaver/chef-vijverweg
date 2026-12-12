@@ -36,6 +36,8 @@ Antwoord de gebruiker in het **Nederlands**.
   `plans.price_cents`) en het klantportaal maakt de functie zelf aan. Gedeelde code en tests: `_shared/stripe.ts`.
 - **Boodschappen uit tekst of foto:** Edge Function `shopping-from-input` (AI), limiet `plans.daily_ai_shopping`
   (Afwasser 0, Hulpkok 20 per dag, Chef-kok onbeperkt).
+- **Afdeling raden / "Bedoel je…?":** `src/lib/suggest.ts` (koppelen aan ingrediënten, typfouten) en
+  `_shared/categorie.ts` (woordenlijst per afdeling, ook gebruikt door `boodschap` voor Siri). Woorden toevoegen? Daar.
   Foto's zoeken bij recepten: alleen als `plans.daily_ai_images` niet 0 is (Hulpkok en Chef-kok).
 
 ## Regels
