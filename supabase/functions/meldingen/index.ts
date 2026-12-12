@@ -92,8 +92,11 @@ Deno.serve(async (req) => {
   switch (body?.action) {
     case 'sleutel':
     case 'instellen':
-      await admin.rpc('push_set_url', { p_url: `${url}/functions/v1/meldingen` });
+    {
+      const { error } = await admin.rpc('push_set_url', { p_url: `${url}/functions/v1/meldingen` });
+      if (error && body.action === 'instellen') return json({ error: error.message, enabled: false }, 500);
       return json({ key: v?.publicKey ?? null, enabled: !!v });
+    }
 
     case 'test': {
       const authHeader = req.headers.get('Authorization') ?? '';
