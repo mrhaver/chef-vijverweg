@@ -499,4 +499,6 @@ export const brabants: Record<string, string> = {
   "{n} dagen": "{n} dagen",
   "Stuur een proefmelding": "Stuur unne proefmelding",
   "Log je uit, dan krijg je op dit toestel geen meldingen meer.": "Logde gij uit, dan krijgde op dit toestel gin meldingen meer.",
+  "Aan": "Aan",
+  "Uit": "Uit",
 };

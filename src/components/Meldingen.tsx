@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { t } from '../i18n';
+import { Kaart } from './Kaart';
 import { isIOS, isStandalone } from '../lib/install';
 import {
   bewaarVoorkeuren, haalVoorkeuren, huidigAbonnement, proefmelding, pushOndersteund, zetAan, zetUit,
@@ -81,8 +82,7 @@ export function Meldingen() {
   }
 
   return (
-    <section className="card stack">
-      <h3 className="row"><Bell size={18} /> {t('Meldingen')}</h3>
+    <Kaart id="meldingen" titel={<><Bell size={18} /> {t('Meldingen')}</>} extra={aan === null ? undefined : aan ? t('Aan') : t('Uit')}>
       {!ondersteund || iosZonderBeginscherm ? (
         <p className="muted small">
           {iosZonderBeginscherm
@@ -128,6 +128,6 @@ export function Meldingen() {
           <p className="muted small">{t('Log je uit, dan krijg je op dit toestel geen meldingen meer.')}</p>
         </>
       )}
-    </section>
+    </Kaart>
   );
 }

@@ -1,4 +1,5 @@
-import { ChevronRight, Languages, LayoutGrid, LogOut, Mic, ShieldCheck, UserPlus } from 'lucide-react';
+import { ChevronRight, Download, Home, Languages, LayoutGrid, LogOut, Mic, ShieldCheck, UserPlus } from 'lucide-react';
+import { Kaart } from '../components/Kaart';
 import { Link } from 'react-router-dom';
 import { useCatalog } from '../lib/catalog';
 import { MAX_NAV, NAV_ITEMS, setNav, useNav } from '../lib/nav';
@@ -59,8 +60,7 @@ export default function Settings() {
           </ul>
         </section>
       )}
-      <section className="card stack">
-        <h2>{t('Huishouden: {name}', { name: household!.name })}</h2>
+      <Kaart id="huishouden" standaardOpen titel={<><Home size={18} /> {t('Huishouden: {name}', { name: household!.name })}</>}>
         <div className="info-rows">
           <p>{t('Uitnodigingscode')}: <strong className="code">{household!.invite_code}</strong></p>
           {quota && <p>{t('Abonnement')}: <strong>{quota.plan_name}</strong> <Link to="/abonnement" className="small">{t('Bekijken')}</Link></p>}
@@ -74,7 +74,7 @@ export default function Settings() {
             </li>
           ))}
         </ul>
-      </section>
+      </Kaart>
       {device === 'ios' && (
         <section>
           <ul className="list">
@@ -87,17 +87,15 @@ export default function Settings() {
           </ul>
         </section>
       )}
-      <section className="card stack">
+      <Kaart id="taal" titel={<><Languages size={18} /> {t('Taal')}</>} extra={LANGUAGES.find((l) => l.id === getLang())?.label}>
         <label className="field">
-          <span className="field-label row"><Languages size={18} /> {t('Taal')}</span>
-          <select value={getLang()} onChange={(e) => setLang(e.target.value as Lang)}>
+          <select aria-label={t('Taal')} value={getLang()} onChange={(e) => setLang(e.target.value as Lang)}>
             {LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
           </select>
         </label>
-      </section>
+      </Kaart>
       <Meldingen />
-      <section className="card stack">
-        <h3 className="row"><LayoutGrid size={18} /> {t('Menu onderaan')}</h3>
+      <Kaart id="menu" titel={<><LayoutGrid size={18} /> {t('Menu onderaan')}</>}>
         <p className="muted small">{t('Kies wat je onderin wilt zien (hooguit {n}). De rest vind je hier onder Meer.', { n: MAX_NAV })}</p>
         {NAV_ITEMS.map((i) => (
           <label key={i.id} className="row check-row">
@@ -110,7 +108,7 @@ export default function Settings() {
             <i.icon size={18} /> {i.label()}
           </label>
         ))}
-      </section>
+      </Kaart>
       {isAdmin && (
         <section className="card stack">
           <Link className="button" to="/beheer"><ShieldCheck size={18} /> {t('Beheer')}</Link>
@@ -124,8 +122,7 @@ export default function Settings() {
         <button onClick={uitloggen}><LogOut size={18} /> {t('Uitloggen')}</button>
       </section>
       {!isStandalone() && (
-        <section className="card stack">
-          <h3>{device === 'desktop' ? t('Als app installeren') : t('Op je beginscherm zetten')}</h3>
+        <Kaart id="installeren" titel={<><Download size={18} /> {device === 'desktop' ? t('Als app installeren') : t('Op je beginscherm zetten')}</>}>
           <p className="muted">
             {device === 'ios'
               ? t('Open Recepkes in Safari, tik op de deelknop en kies "Zet op beginscherm".')
@@ -134,7 +131,7 @@ export default function Settings() {
                 : t('Chrome of Edge: klik op het installeer-icoon rechts in de adresbalk. Safari op de Mac: Archief → "Voeg toe aan Dock".')}
           </p>
           <InstallButton />
-        </section>
+        </Kaart>
       )}
     </main>
   );

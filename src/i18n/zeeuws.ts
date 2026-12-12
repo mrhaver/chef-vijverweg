@@ -516,4 +516,6 @@ export const zeeuws: Record<string, string> = {
   "{n} dagen": "{n} daegen",
   "Stuur een proefmelding": "Stuur e proefmelding",
   "Log je uit, dan krijg je op dit toestel geen meldingen meer.": "Log je uut, dan krieg je op dit toestel gin meldingen meer.",
+  "Aan": "Aan",
+  "Uit": "Uut",
 };

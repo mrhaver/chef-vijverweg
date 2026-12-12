@@ -630,3 +630,16 @@ select.inline-select { width: auto; }
 .koppel-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
 .open-in-app { border: 2px solid var(--green); margin-bottom: 12px; }
 .open-in-app p { margin: 0; }
+
+/* Inklapbare kaarten (components/Kaart.tsx) */
+.fold { padding: 0; }
+.fold-head {
+  list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px;
+  padding: 14px 16px; min-height: 48px; -webkit-tap-highlight-color: transparent;
+}
+.fold-head::-webkit-details-marker { display: none; }
+.fold-title { display: flex; align-items: center; gap: 8px; font-weight: 600; flex: 1; min-width: 0; }
+.fold-extra { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+.fold-chevron { flex: none; transition: transform 0.2s; }
+.fold[open] .fold-chevron { transform: rotate(180deg); }
+.fold-body { padding: 0 16px 16px; }
