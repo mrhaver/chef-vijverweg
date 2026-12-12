@@ -440,4 +440,13 @@ export const zeeuws: Record<string, string> = {
   'Nog een keer': 'Nog ’s',
   'Wachtwoord opslaan': 'Wachtwoord opslaan',
   Overslaan: 'Overslaon',
+  // Abonnementen: limieten per week
+  "Met {plan} kun je tot {n} recepten bewaren. Met Hulpkok (€1 per maand) of Chef-kok mag je er onbeperkt bewaren.": "Mee {plan} kun je tot {n} recepten bewaoren. Mee Hulpkok (€1 per maand) of Chef-kok mag je d’r zovee bewaoren as ge wil.",
+  "Siri zit niet in het abonnement {plan}. Met Hulpkok (€1 per maand) of Chef-kok kan het wel.": "Siri zit nie in je abonnement {plan}. Mee Hulpkok (€1 per maand) of Chef-kok kan ’t wel.",
+  "Nog {n} van {limit} berichten deze week": "Nog {n} van {limit} berichten deze week",
+  "Weeklimiet; link of foto kan nog": "Weeklimiet; link of foto kan nog wel",
+  "Nog {n} van {limit} AI-foto’s deze week": "Nog {n} van {limit} AI-foto’s deze week",
+  "Nog {n} van {limit} AI-links deze week": "Nog {n} van {limit} AI-links deze week",
+  "AI-limiet voor deze week bereikt, de tekst wordt op je telefoon gelezen": "AI-limiet voor deze week is op, de tekst wordt op je telefoon gelezen",
+  "AI-limiet voor links bereikt voor deze week": "AI-limiet voor links is op voor deze week",
 };

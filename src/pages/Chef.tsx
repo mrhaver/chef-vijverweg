@@ -193,7 +193,9 @@ export default function Chef() {
       <div className="chat-bar">
         {quotaLow && (
           <p className="chat-quota">
-            {t('Nog {n} van {limit} berichten vandaag', { n: quota!.chat_remaining ?? 0, limit: quota!.chat_limit! })}
+            {quota!.period === 'week'
+              ? t('Nog {n} van {limit} berichten deze week', { n: quota!.chat_remaining ?? 0, limit: quota!.chat_limit! })
+              : t('Nog {n} van {limit} berichten vandaag', { n: quota!.chat_remaining ?? 0, limit: quota!.chat_limit! })}
           </p>
         )}
         <form className="chat-input" onSubmit={onSubmit}>
@@ -219,7 +221,7 @@ export default function Chef() {
             rows={1}
             value={input}
             maxLength={2000}
-            placeholder={limitReached ? t('Daglimiet; link of foto kan nog') : t('Vraag of plak een link…')}
+            placeholder={limitReached ? (quota?.period === 'week' ? t('Weeklimiet; link of foto kan nog') : t('Daglimiet; link of foto kan nog')) : t('Vraag of plak een link…')}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {

@@ -82,12 +82,17 @@ export default function NewRecipe() {
     }
   }
 
+  const week = quota?.period === 'week';
   const quotaText = (limit: number | null | undefined, remaining: number | null | undefined, kind: 'photo' | 'url') =>
     limit == null
       ? kind === 'photo' ? t('Onbeperkt AI-foto’s') : t('Onbeperkt AI-links')
       : remaining
-        ? kind === 'photo' ? t('Nog {n} van {limit} AI-foto’s vandaag', { n: remaining, limit }) : t('Nog {n} van {limit} AI-links vandaag', { n: remaining, limit })
-        : kind === 'photo' ? t('AI-limiet voor vandaag bereikt, de tekst wordt op je telefoon gelezen') : t('AI-limiet voor links bereikt voor vandaag');
+        ? week
+          ? kind === 'photo' ? t('Nog {n} van {limit} AI-foto’s deze week', { n: remaining, limit }) : t('Nog {n} van {limit} AI-links deze week', { n: remaining, limit })
+          : kind === 'photo' ? t('Nog {n} van {limit} AI-foto’s vandaag', { n: remaining, limit }) : t('Nog {n} van {limit} AI-links vandaag', { n: remaining, limit })
+        : week
+          ? kind === 'photo' ? t('AI-limiet voor deze week bereikt, de tekst wordt op je telefoon gelezen') : t('AI-limiet voor links bereikt voor deze week')
+          : kind === 'photo' ? t('AI-limiet voor vandaag bereikt, de tekst wordt op je telefoon gelezen') : t('AI-limiet voor links bereikt voor vandaag');
 
   if (draft) return <RecipeForm initial={draft} recipeId={null} onSaved={(id) => navigate(`/recepten/${id}`, { replace: true })} />;
 

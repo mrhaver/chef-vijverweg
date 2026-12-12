@@ -29,6 +29,11 @@ const TEKST: Record<string, Record<Lang, string>> = {
     brabants: 'Er ging iets mis bij Recepkes. Probeer het nog ’s.',
     zeeuws: 'Er gieng iets mis bie Recepkes. Probeer ’t nog ’s.',
   },
+  abonnement: {
+    nl: 'Siri zit niet in jullie abonnement. Met Hulpkok, voor 1 euro per maand, kan het wel.',
+    brabants: 'Siri zit nie in oew abonnement. Mee Hulpkok, voor 1 euro per maand, kan het wel.',
+    zeeuws: 'Siri zit nie in julder abonnement. Mee Hulpkok, voor 1 euro per maand, kan ’t wel.',
+  },
   methode: { nl: 'Gebruik POST.', brabants: 'Gebruik POST.', zeeuws: 'Gebruuk POST.' },
 };
 
@@ -79,6 +84,7 @@ Deno.serve(async (req) => {
   if (!body.lang && data?.lang) lang = kiesTaal(data.lang);
   if (data?.error === 'ongeldig') return antwoord('ongeldig', lang, 401);
   if (data?.error === 'limiet') return antwoord('limiet', lang, 429);
+  if (data?.error === 'abonnement') return antwoord('abonnement', lang, 403);
   const added: string[] = Array.isArray(data?.added) ? data.added : [];
   if (!added.length) return antwoord('leeg', lang);
   return antwoord('ok', lang, 200, opsomming(added));

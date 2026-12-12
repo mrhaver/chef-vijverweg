@@ -423,4 +423,13 @@ export const brabants: Record<string, string> = {
   'Nog een keer': 'Nog ’s',
   'Wachtwoord opslaan': 'Wachtwoord opslaan',
   'Overslaan': 'Overslaan',
+  // Abonnementen: limieten per week
+  "Met {plan} kun je tot {n} recepten bewaren. Met Hulpkok (€1 per maand) of Chef-kok mag je er onbeperkt bewaren.": "Mee {plan} kunde tot {n} recepkes bewaren. Mee Hulpkok (€1 per maand) of Chef-kok moogde er zoveel bewaren as ge wilt.",
+  "Siri zit niet in het abonnement {plan}. Met Hulpkok (€1 per maand) of Chef-kok kan het wel.": "Siri zit nie in oew abonnement {plan}. Mee Hulpkok (€1 per maand) of Chef-kok kan het wel.",
+  "Nog {n} van {limit} berichten deze week": "Nog {n} van {limit} berichten deze week",
+  "Weeklimiet; link of foto kan nog": "Weeklimiet; link of foto kan nog wel",
+  "Nog {n} van {limit} AI-foto’s deze week": "Nog {n} van {limit} AI-foto’s deze week",
+  "Nog {n} van {limit} AI-links deze week": "Nog {n} van {limit} AI-links deze week",
+  "AI-limiet voor deze week bereikt, de tekst wordt op je telefoon gelezen": "AI-limiet voor deze week is op, de tekst wordt op oew telefoon gelezen",
+  "AI-limiet voor links bereikt voor deze week": "AI-limiet voor links is op voor deze week",
 };

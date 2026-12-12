@@ -9,8 +9,17 @@ import { catalog } from './catalog';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function check(res: { data: any; error: { message: string } | null }): any {
-  if (res.error) throw new Error(res.error.message);
+  if (res.error) throw new Error(dbMelding(res.error.message));
   return res.data;
+}
+
+/** Meldingen uit de database (limieten van het abonnement) vertalen naar de taal van de app. */
+export function dbMelding(message: string): string {
+  const recept = message.match(/RECEPTLIMIET: Met het abonnement (.+) kun je tot (\d+) recepten bewaren\./);
+  if (recept) return t('Met {plan} kun je tot {n} recepten bewaren. Met Hulpkok (€1 per maand) of Chef-kok mag je er onbeperkt bewaren.', { plan: recept[1], n: recept[2] });
+  const siri = message.match(/Siri-koppelingen zitten niet in het abonnement (.+)\./);
+  if (siri) return t('Siri zit niet in het abonnement {plan}. Met Hulpkok (€1 per maand) of Chef-kok kan het wel.', { plan: siri[1] });
+  return message;
 }
 
 // ---------- Ingrediënten ----------
@@ -239,6 +248,10 @@ export interface AiQuota {
   chat_limit?: number | null; // chatberichten; null = onbeperkt
   chat_used?: number;
   chat_remaining?: number | null;
+  period?: 'dag' | 'week'; // limieten gelden per dag of per week
+  max_recipes?: number | null; // null = onbeperkt
+  recipes?: number;
+  siri?: boolean;
 }
 
 /** Hoeveel AI-foto's het huishouden vandaag nog heeft; null als de AI nog niet is ingesteld. */

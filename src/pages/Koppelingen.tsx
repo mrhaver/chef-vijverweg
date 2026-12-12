@@ -6,6 +6,7 @@ import { BOODSCHAP_URL, createLinkToken, listLinkTokens, revokeLinkToken } from 
 import { GroupedListSkeleton } from '../components/Loading';
 import { t } from '../i18n';
 import { isIOS } from '../lib/install';
+import { getAiQuota } from '../lib/api';
 
 function CopyField({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
@@ -29,6 +30,8 @@ function CopyField({ label, value }: { label: string; value: string }) {
 
 export default function Koppelingen() {
   const { data: tokens, error, reload } = useAsync(listLinkTokens);
+  const { data: quota } = useAsync(getAiQuota);
+  const siriInPlan = quota?.siri !== false;
   const [name, setName] = useState('iPhone');
   const [busy, setBusy] = useState(false);
   const [newCode, setNewCode] = useState<string | null>(null);
@@ -69,7 +72,10 @@ export default function Koppelingen() {
           {t('Zeg "Hé Siri, zet op Recepkes" en noem wat je nodig hebt, bijvoorbeeld "twee kilo patatten en melk". Het komt meteen op de boodschappenlijst van je huishouden.')}
         </p>
         {!isIOS() && <p className="muted small">{t('Een koppelcode maken kan alleen op je iPhone. Open Recepkes daar onder Meer → Koppelingen.')}</p>}
-        {!newCode && isIOS() && (
+        {!siriInPlan && (
+          <p className="notice">{t('Siri zit niet in het abonnement {plan}. Met Hulpkok (€1 per maand) of Chef-kok kan het wel.', { plan: quota!.plan_name })}</p>
+        )}
+        {!newCode && isIOS() && siriInPlan && (
           <form className="stack" onSubmit={create}>
             <label className="field">
               <span className="field-label">{t('Naam van de koppeling')}</span>

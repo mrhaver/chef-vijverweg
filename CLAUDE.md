@@ -23,7 +23,8 @@ Antwoord de gebruiker in het **Nederlands**.
 - Supabase: Postgres met RLS, RPC's (`admin_*`, `reserve_ai`, `ai_quota`, `report_chat`), Edge Functions (Deno)
   `chef-chat`, `recipe-from-photo`, `recipe-from-url` met `npm:@anthropic-ai/sdk`, en `boodschap`
   (boodschappen via een koppelcode, voor Siri/iPhone-opdrachten; tabel `link_tokens`, alleen de hash wordt bewaard).
-- Abonnementen: `afwasser` (geen chat), `hulpkok`, `chef` (Chef-kok, onbeperkt).
+- Abonnementen (tabel `plans`): `afwasser` (gratis proefversie: limieten per week, tot 25 recepten, geen Siri),
+  `hulpkok` (€1 p/m, limieten per dag), `chef` (Chef-kok, €2 p/m, onbeperkt). Betalen is nog niet gekoppeld.
 
 ## Regels
 - **Vertalingen:** Nederlandse tekst is de sleutel (`t('...')`, `plural(...)`). Elke sleutel moet in
