@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { authLinkError, supabase } from "../lib/supabase";
 import { appRoot } from "../lib/links";
 import { pendingInvite } from "../lib/invite";
-import { t } from "../i18n";
+import { getLang, t } from "../i18n";
 import { InstallButton } from "../components/Install";
 
 export default function Login() {
@@ -51,7 +51,8 @@ export default function Login() {
         : await supabase.auth.signUp({
             email,
             password,
-            options: { emailRedirectTo: location.href.split("#")[0] },
+            // Taal bij het account bewaren: de bevestigingsmail komt dan in dezelfde taal
+            options: { emailRedirectTo: location.href.split("#")[0], data: { lang: getLang() } },
           });
     setBusy(false);
     if (error)

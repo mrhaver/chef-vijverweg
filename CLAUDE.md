@@ -37,6 +37,7 @@ Antwoord de gebruiker in het **Nederlands**.
 - **Mail:** afzender `noreply@recepkes.nl` via Mailgun (EU), domein `recepkes.nl` (SPF/DKIM/DMARC in DNS).
   SMTP-gegevens staan in GitHub-secrets `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` (zelfde voor beta en productie).
   `supabase/mail/instellen.sh` zet bij elke uitrol de afzender en de templates uit `supabase/mail/templates.mjs` in Supabase.
+  Mails in de taal van de gebruiker via `user_metadata.lang` (Go-template, anders Nederlands); de app slaat die taal op.
 - Beta-uiterlijk via `VITE_OMGEVING=beta` (label, naam, kleur) en `beta-icons/` (iconen met BETA-label).
 
 ## Controleren voor je pusht

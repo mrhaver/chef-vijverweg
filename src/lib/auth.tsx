@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import type { Session } from '@supabase/supabase-js';
 import { cameFromRecoveryLink, supabase } from './supabase';
 import type { Household } from './types';
-import { t } from '../i18n';
+import { getLang, t } from '../i18n';
 
 interface AuthState {
   loading: boolean;
@@ -56,6 +56,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       loadHousehold(data.session);
+      // Taal bij het account bewaren, zodat mails (bv. wachtwoord vergeten) in dezelfde taal komen
+      if (data.session && data.session.user.user_metadata?.lang !== getLang()) {
+        supabase.auth.updateUser({ data: { lang: getLang() } }).catch(() => {});
+      }
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
