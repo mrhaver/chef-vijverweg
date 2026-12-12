@@ -175,6 +175,11 @@ jobs:
           REF: ${{ steps.project.outputs.ref }}
         run: supabase/functies-opruimen.sh "$REF"
 
+      - name: Pushmeldingen instellen
+        env:
+          REF: ${{ steps.project.outputs.ref }}
+        run: supabase/meldingen-instellen.sh "$REF"
+
       - name: Betalen instellen (Stripe, testmodus)
         # Een fout bij Stripe mag de rest van de uitrol niet tegenhouden (je ziet hem wel als waarschuwing)
         continue-on-error: true
@@ -339,6 +344,10 @@ jobs:
       - name: Opgeheven Edge Functions verwijderen
         if: steps.check.outputs.enabled == 'true'
         run: supabase/functies-opruimen.sh "$SUPABASE_PROJECT_REF"
+
+      - name: Pushmeldingen instellen
+        if: steps.check.outputs.enabled == 'true'
+        run: supabase/meldingen-instellen.sh "$SUPABASE_PROJECT_REF"
 
       - name: Betalen instellen (Stripe)
         # Een fout bij Stripe mag de rest van de uitrol niet tegenhouden (je ziet hem wel als waarschuwing)

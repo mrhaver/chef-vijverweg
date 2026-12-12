@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { cameFromRecoveryLink, supabase } from './supabase';
 import type { Household } from './types';
 import { getLang, t } from '../i18n';
+import { bijOpstarten } from './push';
 
 interface AuthState {
   loading: boolean;
@@ -56,6 +57,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       loadHousehold(data.session);
+      // Pushmeldingen: laatst actief bijwerken, of dit toestel afmelden als de sessie weg is
+      bijOpstarten(data.session);
       // Taal bij het account bewaren, zodat mails (bv. wachtwoord vergeten) in dezelfde taal komen
       if (data.session && data.session.user.user_metadata?.lang !== getLang()) {
         supabase.auth.updateUser({ data: { lang: getLang() } }).catch(() => {});
@@ -63,6 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') bijOpstarten(s);
       setSession(s);
       loadHousehold(s);
     });

@@ -1,0 +1,187 @@
+// Teksten van de pushmeldingen in de taal van het toestel (Brabants, Zeeuws-Vlaams of Nederlands).
+// Elke soort kan de gebruiker apart uitzetten (push_prefs.off). Zie de Edge Function 'meldingen'.
+import type { Lang } from './taal.ts';
+
+export const SOORTEN = ['recept', 'boodschappen', 'afgevinkt', 'weekmenu', 'huisgenoot', 'vandaag', 'herinnering'] as const;
+export type Soort = (typeof SOORTEN)[number] | 'test';
+
+export interface Item {
+  ref?: string | null;
+  text?: string | null;
+  extra?: { day?: string } | null;
+}
+
+export interface Melding {
+  title: string;
+  body: string;
+  url: string; // route in de app (HashRouter), bv. '#/boodschappen'
+  tag: string; // zelfde tag = vervangt de vorige melding op het toestel
+}
+
+type Teksten = Record<Lang, string>;
+
+const T = {
+  iemand: { brabants: 'Iemand', zeeuws: 'Iemand', nl: 'Iemand' },
+  meer: { brabants: 'nog {n} dingen', zeeuws: 'nog {n} dingen', nl: '{n} andere' },
+  vandaagDag: { brabants: 'vandaag', zeeuws: 'vandaeg', nl: 'vandaag' },
+  morgenDag: { brabants: 'morgen', zeeuws: 'morgen', nl: 'morgen' },
+
+  receptTitel: { brabants: 'Nieuw recepke', zeeuws: 'Nieuw recept', nl: 'Nieuw recept' },
+  recept1: { brabants: '{naam} hee “{titel}” toegevoegd.', zeeuws: '{naam} ’eit “{titel}” toegevoegd.', nl: '{naam} heeft “{titel}” toegevoegd.' },
+  receptN: {
+    brabants: '{naam} hee {n} recepkes toegevoegd: {lijst}.',
+    zeeuws: '{naam} ’eit {n} recepten toegevoegd: {lijst}.',
+    nl: '{naam} heeft {n} recepten toegevoegd: {lijst}.',
+  },
+
+  boodschappenTitel: { brabants: 'Boodschappenlijstje', zeeuws: 'Commissies', nl: 'Boodschappenlijst' },
+  boodschappen: {
+    brabants: '{naam} hee {lijst} op ’t lijstje gezet.',
+    zeeuws: '{naam} ’eit {lijst} op ’t lijstje gezet.',
+    nl: '{naam} zette {lijst} op de lijst.',
+  },
+  afgevinktTitel: { brabants: 'Boodschappen afgevinkt', zeeuws: 'Commissies afgevinkt', nl: 'Boodschappen afgevinkt' },
+  afgevinkt: { brabants: '{naam} hee {lijst} afgevinkt.', zeeuws: '{naam} ’eit {lijst} afgevinkt.', nl: '{naam} heeft {lijst} afgevinkt.' },
+
+  weekmenuTitel: { brabants: 'Weekmenu', zeeuws: 'Weekmenu', nl: 'Weekmenu' },
+  weekmenu1: {
+    brabants: '{naam} hee “{titel}” op ’t weekmenu gezet ({dag}).',
+    zeeuws: '{naam} ’eit “{titel}” op ’t weekmenu gezet ({dag}).',
+    nl: '{naam} zette “{titel}” op het weekmenu ({dag}).',
+  },
+  weekmenuN: {
+    brabants: '{naam} hee {n} gerechten op ’t weekmenu gezet: {lijst}.',
+    zeeuws: '{naam} ’eit {n} gerechten op ’t weekmenu gezet: {lijst}.',
+    nl: '{naam} zette {n} gerechten op het weekmenu: {lijst}.',
+  },
+
+  huisgenootTitel: { brabants: 'Nieuwe huisgenoot', zeeuws: 'Nieuwe ’uusgenoot', nl: 'Nieuwe huisgenoot' },
+  huisgenoot: {
+    brabants: '{naam} doet nu ook mee in {huishouden}.',
+    zeeuws: '{naam} doe nu ok mee in {huishouden}.',
+    nl: '{naam} doet nu ook mee in {huishouden}.',
+  },
+
+  vandaagTitel: { brabants: 'Vandaag op ’t menu', zeeuws: 'Vandaeg op ’t menu', nl: 'Vandaag op het menu' },
+  vandaag: { brabants: '{lijst}. Smakelijk eten!', zeeuws: '{lijst}. Smakelijk!', nl: '{lijst}. Eet smakelijk!' },
+
+  herinneringTitel: { brabants: 'Wa eten we?', zeeuws: 'Wa eten we?', nl: 'Wat eten we?' },
+  herinneringIdee: {
+    brabants: 'Weet ge al wa ge de komende dagen wilt eten? Misschien “{titel}”?',
+    zeeuws: 'Weet je al wa je de komende daegen wil eten? Misschien “{titel}”?',
+    nl: 'Weet je al wat je de komende dagen wilt eten? Misschien “{titel}”?',
+  },
+  herinnering: {
+    brabants: 'Weet ge al wa ge de komende dagen wilt eten? Vraag Chefke ’s om een idee.',
+    zeeuws: 'Weet je al wa je de komende daegen wil eten? Vraag Chefke ’s achter e idee.',
+    nl: 'Weet je al wat je de komende dagen wilt eten? Vraag Chefke om een idee.',
+  },
+
+  testTitel: { brabants: 'Recepkes', zeeuws: 'Recepkes', nl: 'Recepkes' },
+  test: {
+    brabants: 'Zo ziet unne melding eruit. Het werkt!',
+    zeeuws: 'Zo ziet e melding eruit. ’t Werkt!',
+    nl: 'Zo ziet een melding eruit. Het werkt!',
+  },
+} satisfies Record<string, Teksten>;
+
+const DAGEN = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+
+function vul(t: Teksten, lang: Lang, params: Record<string, string | number> = {}): string {
+  return t[lang].replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? String(params[k]) : m));
+}
+
+/** "Melk" → "melk" in een zin (maar "IJsbergsla" en "AH-brood" blijven staan). */
+function inZin(s: string): string {
+  return /^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s;
+}
+
+/** "melk, brood en eieren" of "melk, brood, eieren en nog 4 dingen". */
+export function opsomming(namen: string[], lang: Lang, max = 3): string {
+  const uniek = [...new Set(namen.map((n) => n.trim()).filter(Boolean))];
+  if (uniek.length <= max) {
+    return uniek.length <= 1 ? (uniek[0] ?? '') : `${uniek.slice(0, -1).join(', ')} en ${uniek[uniek.length - 1]}`;
+  }
+  return `${uniek.slice(0, max).join(', ')} en ${vul(T.meer, lang, { n: uniek.length - max })}`;
+}
+
+/** Dagnaam voor het weekmenu; "vandaag" en "morgen" als dat zo is. vandaag = 'JJJJ-MM-DD' (Nederlandse tijd). */
+export function dagNaam(day: string, lang: Lang, vandaag: string): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  const v = new Date(`${vandaag}T12:00:00Z`);
+  const verschil = Math.round((d.getTime() - v.getTime()) / 86_400_000);
+  if (verschil === 0) return vul(T.vandaagDag, lang);
+  if (verschil === 1) return vul(T.morgenDag, lang);
+  return DAGEN[d.getUTCDay()];
+}
+
+/** De melding voor een (gebundelde) gebeurtenis in het huishouden. */
+export function maakMelding(
+  soort: Soort,
+  lang: Lang,
+  data: { naam?: string | null; huishouden?: string | null; items?: Item[]; vandaag?: string; suggestie?: string | null; titels?: string[] },
+): Melding {
+  const naam = data.naam?.trim() || vul(T.iemand, lang);
+  const items = data.items ?? [];
+  const teksten = items.map((i) => i.text ?? '').filter(Boolean);
+  switch (soort) {
+    case 'recept': {
+      const een = items.length === 1;
+      return {
+        title: vul(T.receptTitel, lang),
+        body: een ? vul(T.recept1, lang, { naam, titel: teksten[0] ?? '' }) : vul(T.receptN, lang, { naam, n: items.length, lijst: opsomming(teksten, lang) }),
+        url: een && items[0].ref ? `#/recepten/${items[0].ref}` : '#/recepten',
+        tag: een && items[0].ref ? `recept-${items[0].ref}` : 'recept',
+      };
+    }
+    case 'boodschappen':
+      return {
+        title: vul(T.boodschappenTitel, lang),
+        body: vul(T.boodschappen, lang, { naam, lijst: opsomming(teksten.map(inZin), lang) }),
+        url: '#/boodschappen',
+        tag: 'boodschappen',
+      };
+    case 'afgevinkt':
+      return {
+        title: vul(T.afgevinktTitel, lang),
+        body: vul(T.afgevinkt, lang, { naam, lijst: opsomming(teksten.map(inZin), lang) }),
+        url: '#/boodschappen',
+        tag: 'afgevinkt',
+      };
+    case 'weekmenu': {
+      const een = items.length === 1;
+      const dag = items[0]?.extra?.day;
+      return {
+        title: vul(T.weekmenuTitel, lang),
+        body: een
+          ? vul(T.weekmenu1, lang, { naam, titel: teksten[0] ?? '', dag: dag && data.vandaag ? dagNaam(dag, lang, data.vandaag) : '' }).replace(' ()', '')
+          : vul(T.weekmenuN, lang, { naam, n: items.length, lijst: opsomming(teksten, lang) }),
+        url: '#/weekmenu',
+        tag: 'weekmenu',
+      };
+    }
+    case 'huisgenoot':
+      return {
+        title: vul(T.huisgenootTitel, lang),
+        body: vul(T.huisgenoot, lang, { naam: teksten[0] || naam, huishouden: data.huishouden ?? '' }),
+        url: '#/instellingen',
+        tag: 'huisgenoot',
+      };
+    case 'vandaag':
+      return {
+        title: vul(T.vandaagTitel, lang),
+        body: vul(T.vandaag, lang, { lijst: opsomming(data.titels ?? [], lang) }),
+        url: '#/weekmenu',
+        tag: 'vandaag',
+      };
+    case 'herinnering':
+      return {
+        title: vul(T.herinneringTitel, lang),
+        body: data.suggestie ? vul(T.herinneringIdee, lang, { titel: data.suggestie }) : vul(T.herinnering, lang),
+        url: data.suggestie ? '#/weekmenu' : '#/chef',
+        tag: 'herinnering',
+      };
+    case 'test':
+      return { title: vul(T.testTitel, lang), body: vul(T.test, lang), url: '#/instellingen', tag: 'test' };
+  }
+}

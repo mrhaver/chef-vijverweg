@@ -11,6 +11,8 @@ import type { Member } from '../lib/types';
 import { getLang, LANGUAGES, setLang, t, type Lang } from '../i18n';
 import { isStandalone, platform } from '../lib/install';
 import { InstallButton } from '../components/Install';
+import { Meldingen } from '../components/Meldingen';
+import { uitloggen } from '../lib/push';
 
 export default function Settings() {
   const { household, session, displayName } = useAuth();
@@ -93,6 +95,7 @@ export default function Settings() {
           </select>
         </label>
       </section>
+      <Meldingen />
       <section className="card stack">
         <h3 className="row"><LayoutGrid size={18} /> {t('Menu onderaan')}</h3>
         <p className="muted small">{t('Kies wat je onderin wilt zien (hooguit {n}). De rest vind je hier onder Meer.', { n: MAX_NAV })}</p>
@@ -118,7 +121,7 @@ export default function Settings() {
         <p className="muted">
           {t('Ingelogd als {name} ({email})', { name: displayName ?? '', email: session?.user.email ?? '' })}
         </p>
-        <button onClick={() => supabase.auth.signOut()}><LogOut size={18} /> {t('Uitloggen')}</button>
+        <button onClick={uitloggen}><LogOut size={18} /> {t('Uitloggen')}</button>
       </section>
       {!isStandalone() && (
         <section className="card stack">

@@ -6,6 +6,9 @@ import App from './App';
 import { registerSW } from 'virtual:pwa-register';
 import './styles.css';
 import './lib/install'; // vangt het installatie-event van de browser vroeg op
+import { luisterNaarMeldingen } from './lib/push';
+
+luisterNaarMeldingen();
 
 // Beta-omgeving herkenbaar maken (zie deploy.yml: VITE_OMGEVING=beta)
 if (import.meta.env.VITE_OMGEVING === 'beta') {

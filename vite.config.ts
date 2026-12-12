@@ -46,6 +46,8 @@ export default defineConfig({
       },
       workbox: {
         cleanupOutdatedCaches: true,
+        // Pushmeldingen tonen en openen (public/push-sw.js)
+        importScripts: ['push-sw.js'],
         skipWaiting: true,
         clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,svg,png}'],

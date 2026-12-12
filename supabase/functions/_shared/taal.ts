@@ -60,6 +60,7 @@ const VAST: Record<string, string> = {
   'Plak een lijstje of kies een foto.': 'Plak unne lijst of kies unne foto.',
   'Ik vond er geen boodschappen in.': 'Ik vond er gin boodschappen in.',
   'Er ging iets mis bij het lezen. Probeer het nog eens.': 'Er ging iets mis bij ’t lezen. Probeer het nog ’s.',
+  'Meldingen zijn nog niet ingesteld.': 'Meldingen staan nog nie aan.',
 };
 
 // Zeeuws-Vlaams: de meest voorkomende meldingen; de rest blijft gewoon Nederlands.
@@ -81,6 +82,7 @@ const ZEEUWS: Record<string, string> = {
   'Plak een lijstje of kies een foto.': 'Plak e lijstje of kies e foto.',
   'Ik vond er geen boodschappen in.': '’k Vond er gin commissies in.',
   'Er ging iets mis bij het lezen. Probeer het nog eens.': 'Er gieng iets mis bie ’t lezen. Probeer ’t nog ’s.',
+  'Meldingen zijn nog niet ingesteld.': 'Meldingen staon nog nie aan.',
 };
 
 const PATRONEN: [RegExp, string][] = [

@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { clearPendingInvite, pendingInvite } from '../lib/invite';
 import { t } from '../i18n';
+import { uitloggen } from '../lib/push';
 
 export default function HouseholdSetup() {
   const { refresh, error: loadError } = useAuth();
@@ -67,7 +68,7 @@ export default function HouseholdSetup() {
       {invited ? <>{joinForm}{createForm}</> : <>{createForm}{joinForm}</>}
       {error && <p className="error">{error}</p>}
       {loadError && <p className="error">{loadError}</p>}
-      <button className="link" onClick={() => supabase.auth.signOut()}>{t('Uitloggen')}</button>
+      <button className="link" onClick={uitloggen}>{t('Uitloggen')}</button>
     </main>
   );
 }

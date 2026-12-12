@@ -39,6 +39,12 @@ Antwoord de gebruiker in het **Nederlands**.
 - **Afdeling raden / "Bedoel je…?":** `src/lib/suggest.ts` (koppelen aan ingrediënten, typfouten) en
   `_shared/categorie.ts` (woordenlijst per afdeling, ook gebruikt door `boodschap` voor Siri). Woorden toevoegen? Daar.
   Foto's zoeken bij recepten: alleen als `plans.daily_ai_images` niet 0 is (Hulpkok en Chef-kok).
+- **Pushmeldingen (Web Push):** triggers zetten gebeurtenissen in `push_queue`; pg_cron roept elke minuut (en dagelijks
+  14:00 UTC) via pg_net de Edge Function `meldingen` aan, die bundelt (90 s) en verstuurt. Versleuteling/VAPID zonder
+  bibliotheek in `_shared/webpush.ts`, teksten per taal in `_shared/meldingteksten.ts` (taal per toestel).
+  Toestellen in `push_subscriptions` (met `session_id`: uitgelogd of sessie verlopen = niets meer), voorkeuren in `push_prefs`.
+  App: `src/lib/push.ts`, `src/components/Meldingen.tsx`, service worker `public/push-sw.js`. VAPID-sleutels maakt
+  `supabase/meldingen-instellen.sh` één keer aan in Supabase (nooit vervangen).
 
 ## Regels
 - **Vertalingen:** Nederlandse tekst is de sleutel (`t('...')`, `plural(...)`). Elke sleutel moet in
