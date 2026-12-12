@@ -303,8 +303,6 @@ export const brabants: Record<string, string> = {
   '{n} stap': '{n} stap',
   '{n} stappen': '{n} stappen',
   'Menu onderaan': 'Menu onderaan',
-  'Kies wat je onderin wilt zien (hooguit {n}). De rest vind je hier onder Meer.':
-    'Kies wa ge onderin wilt zien (hooguit {n}). De rest vinde gij hier onder Meer.',
   'Chat-meldingen': 'Chat-meldingen',
   Status: 'Status',
   Open: 'Open',
@@ -358,7 +356,6 @@ export const brabants: Record<string, string> = {
   'Koppeling "{name}" intrekken? Opdrachten die deze code gebruiken werken dan niet meer.':
     'Koppeling "{name}" intrekken? Opdrachten die deze code gebruiken doen ’t dan nie meer.',
   'Koppelingen': 'Koppelingen',
-  'Koppelingen (Siri)': 'Koppelingen (Siri)',
   'Siri op je iPhone': 'Siri op oew iPhone',
   'Zeg "Hé Siri, zet op Recepkes" en noem wat je nodig hebt, bijvoorbeeld "twee kilo patatten en melk". Het komt meteen op de boodschappenlijst van je huishouden.':
     'Zeg "Hé Siri, zet op Recepkes" en noem wat ge nodig hebt, bijvoorbeeld "twee kilo patatten en melk". Het komt meteen op de boodschappenlijst van oew huishouden.',
@@ -499,4 +496,7 @@ export const brabants: Record<string, string> = {
   "Log je uit, dan krijg je op dit toestel geen meldingen meer.": "Logde gij uit, dan krijgde op dit toestel gin meldingen meer.",
   "Aan": "Aan",
   "Uit": "Uit",
+  "Menu": "Menu",
+  "Kies wat je onderin wilt zien (hooguit {n}). De rest staat hierboven.": "Kies wa ge onderin wilt zien (hooguit {n}). De rest staat hierboven.",
+  "Siri": "Siri",
 };

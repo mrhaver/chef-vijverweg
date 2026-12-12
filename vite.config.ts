@@ -22,7 +22,8 @@ export default defineConfig({
           : html,
     },
     VitePWA({
-      registerType: 'autoUpdate',
+      // Zelf bepalen wanneer een nieuwe versie wordt geladen (src/main.tsx): niet midden in het scrollen of typen
+      registerType: 'prompt',
       injectRegister: false, // registratie gebeurt in src/main.tsx
       includeAssets: ['icon.svg', 'apple-touch-icon.png', 'icon-maskable-512.png'],
       manifest: {
@@ -48,7 +49,7 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         // Pushmeldingen tonen en openen (public/push-sw.js)
         importScripts: ['push-sw.js'],
-        skipWaiting: true,
+        skipWaiting: false,
         clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,svg,png}'],
         // Deelpagina's met linkvoorbeeld niet door de app laten afvangen

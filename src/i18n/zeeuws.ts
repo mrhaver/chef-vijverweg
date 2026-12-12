@@ -306,8 +306,6 @@ export const zeeuws: Record<string, string> = {
   '{n} stap': '{n} stap',
   '{n} stappen': '{n} stappen',
   'Menu onderaan': 'Menu onderaan',
-  'Kies wat je onderin wilt zien (hooguit {n}). De rest vind je hier onder Meer.':
-    'Kies wa ge onderin wil zien (’ooguut {n}). De rest vin je ’ier onder Meer.',
   'Chat-meldingen': 'Chat-meldingen',
   Status: 'Status',
   Open: 'Open',
@@ -364,7 +362,6 @@ export const zeeuws: Record<string, string> = {
   'Koppeling "{name}" intrekken? Opdrachten die deze code gebruiken werken dan niet meer.':
     'Koppeling "{name}" intrekken? Opdrachten die deze code gebruuken doen ’t dan nie meer.',
   Koppelingen: 'Koppelingen',
-  'Koppelingen (Siri)': 'Koppelingen (Siri)',
   'Siri op je iPhone': 'Siri op je iPhone',
   'Zeg "Hé Siri, zet op Recepkes" en noem wat je nodig hebt, bijvoorbeeld "twee kilo patatten en melk". Het komt meteen op de boodschappenlijst van je huishouden.':
     'Zeg "Hé Siri, zet op Recepkes" en noem wa ge nodig ’ei, bievoorbeeld "twee kilo patatten en melk". ’t Komt seffens op de commissielijst van je ’uus’ouden.',
@@ -516,4 +513,7 @@ export const zeeuws: Record<string, string> = {
   "Log je uit, dan krijg je op dit toestel geen meldingen meer.": "Log je uut, dan krieg je op dit toestel gin meldingen meer.",
   "Aan": "Aan",
   "Uit": "Uut",
+  "Menu": "Menu",
+  "Kies wat je onderin wilt zien (hooguit {n}). De rest staat hierboven.": "Kies wa je onderin wil zien (oogstens {n}). De rest staot hierboven.",
+  "Siri": "Siri",
 };

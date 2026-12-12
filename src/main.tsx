@@ -20,6 +20,29 @@ if (import.meta.env.VITE_OMGEVING === 'beta') {
   document.body.appendChild(badge);
 }
 
+// Na herladen niet zelf naar de oude scrollpositie springen: op de iPhone (app op het beginscherm) raakte
+// daardoor de vaste menubalk los en scrolde hij mee. De app begint elke pagina bovenaan (zie App.tsx).
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+/** Nieuwe versie laden op een rustig moment: app in beeld, niet aan het typen, bovenaan gescrold. */
+let herladen = false;
+function laadNieuweVersie(apply: () => void) {
+  if (herladen) return;
+  herladen = true;
+  const probeer = () => {
+    const bezig = document.visibilityState !== 'visible' || !!document.activeElement?.matches('input, textarea, select');
+    if (bezig) {
+      setTimeout(probeer, 2000);
+      return;
+    }
+    window.scrollTo(0, 0);
+    // Zodra de nieuwe versie de pagina overneemt: herladen (ook als workbox-window dat zelf niet doet)
+    navigator.serviceWorker?.addEventListener('controllerchange', () => location.reload(), { once: true });
+    requestAnimationFrame(apply);
+  };
+  setTimeout(probeer, 1000);
+}
+
 // Nieuwe versie automatisch ophalen en herladen. Vooral nodig voor de app op het beginscherm,
 // die vaak niet opnieuw opstart maar alleen weer naar voren komt.
 const updateSW = registerSW({
@@ -31,7 +54,7 @@ const updateSW = registerSW({
     document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && check());
   },
   onNeedRefresh() {
-    updateSW(true);
+    laadNieuweVersie(() => updateSW(true));
   },
 });
 

@@ -1,4 +1,5 @@
-import { ChevronRight, CreditCard, Download, Home, Languages, LayoutGrid, LogOut, Mic, ShieldCheck, UserPlus } from 'lucide-react';
+import { ChevronRight, CreditCard, Download, Home, Languages, Link2, LayoutGrid, LogOut, Mic, ShieldCheck, UserPlus } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { Kaart } from '../components/Kaart';
 import { Link } from 'react-router-dom';
 import { useCatalog } from '../lib/catalog';
@@ -46,22 +47,24 @@ export default function Settings() {
   return (
     <main className="page">
       <h1>{t('Meer')}</h1>
-      <ul className="list">
-        {[
-          ...NAV_ITEMS.filter((i) => !inNav(i.id)).map((i) => ({ to: i.path, icon: i.icon, label: i.label(), extra: null as string | null })),
-          { to: '/abonnement', icon: CreditCard, label: t('Abonnement'), extra: quota?.plan_name ?? null },
-          ...(device === 'ios' ? [{ to: '/koppelingen', icon: Mic, label: t('Koppelingen (Siri)'), extra: null }] : []),
-          ...(isAdmin ? [{ to: '/beheer', icon: ShieldCheck, label: t('Beheer'), extra: null }] : []),
-        ].map((l) => (
-          <li key={l.to}>
-            <Link className="list-link" to={l.to}>
-              <span className="link-title"><l.icon size={18} /> {l.label}</span>
-              {l.extra && <span className="fold-extra muted small">{l.extra}</span>}
-              <ChevronRight size={18} className="muted" />
-            </Link>
-          </li>
+      <Kaart id="menu" standaardOpen titel={<><LayoutGrid size={18} /> {t('Menu')}</>}>
+        {NAV_ITEMS.some((i) => !inNav(i.id)) && (
+          <LinkRijen links={NAV_ITEMS.filter((i) => !inNav(i.id)).map((i) => ({ to: i.path, icon: i.icon, label: i.label() }))} />
+        )}
+        <h3>{t('Menu onderaan')}</h3>
+        <p className="muted small">{t('Kies wat je onderin wilt zien (hooguit {n}). De rest staat hierboven.', { n: MAX_NAV })}</p>
+        {NAV_ITEMS.map((i) => (
+          <label key={i.id} className="row check-row">
+            <input
+              type="checkbox"
+              checked={inNav(i.id)}
+              disabled={(!inNav(i.id) && nav.length >= MAX_NAV) || (inNav(i.id) && nav.length === 1)}
+              onChange={() => toggleNav(i.id)}
+            />
+            <i.icon size={18} /> {i.label()}
+          </label>
         ))}
-      </ul>
+      </Kaart>
       <Kaart id="huishouden" standaardOpen titel={<><Home size={18} /> {t('Huishouden: {name}', { name: household!.name })}</>}>
         <div className="info-rows">
           <p>{t('Uitnodigingscode')}: <strong className="code">{household!.invite_code}</strong></p>
@@ -75,6 +78,7 @@ export default function Settings() {
             </li>
           ))}
         </ul>
+        <LinkRijen links={[{ to: '/abonnement', icon: CreditCard, label: t('Abonnement'), extra: quota?.plan_name }]} />
       </Kaart>
       <Kaart id="taal" titel={<><Languages size={18} /> {t('Taal')}</>} extra={LANGUAGES.find((l) => l.id === getLang())?.label}>
         <label className="field">
@@ -84,20 +88,21 @@ export default function Settings() {
         </label>
       </Kaart>
       <Meldingen />
-      <Kaart id="menu" titel={<><LayoutGrid size={18} /> {t('Menu onderaan')}</>}>
-        <p className="muted small">{t('Kies wat je onderin wilt zien (hooguit {n}). De rest vind je hier onder Meer.', { n: MAX_NAV })}</p>
-        {NAV_ITEMS.map((i) => (
-          <label key={i.id} className="row check-row">
-            <input
-              type="checkbox"
-              checked={inNav(i.id)}
-              disabled={(!inNav(i.id) && nav.length >= MAX_NAV) || (inNav(i.id) && nav.length === 1)}
-              onChange={() => toggleNav(i.id)}
-            />
-            <i.icon size={18} /> {i.label()}
-          </label>
-        ))}
-      </Kaart>
+      {device === 'ios' && (
+        <Kaart id="koppelingen" titel={<><Link2 size={18} /> {t('Koppelingen')}</>}>
+          <LinkRijen links={[{ to: '/koppelingen', icon: Mic, label: t('Siri') }]} />
+        </Kaart>
+      )}
+      {isAdmin && (
+        <ul className="list">
+          <li>
+            <Link className="list-link" to="/beheer">
+              <span className="link-title"><ShieldCheck size={18} /> {t('Beheer')}</span>
+              <ChevronRight size={18} className="muted" />
+            </Link>
+          </li>
+        </ul>
+      )}
       <section className="card stack">
         <p className="muted">
           {t('Ingelogd als {name} ({email})', { name: displayName ?? '', email: session?.user.email ?? '' })}
@@ -117,5 +122,22 @@ export default function Settings() {
         </Kaart>
       )}
     </main>
+  );
+}
+
+/** Links binnen een kaart: zelfde groene kop met icoon als de kaarten zelf. */
+function LinkRijen({ links }: { links: { to: string; icon: LucideIcon; label: string; extra?: string | null }[] }) {
+  return (
+    <ul className="sublist">
+      {links.map((l) => (
+        <li key={l.to}>
+          <Link className="list-link" to={l.to}>
+            <span className="link-title"><l.icon size={18} /> {l.label}</span>
+            {l.extra && <span className="fold-extra muted small">{l.extra}</span>}
+            <ChevronRight size={18} className="muted" />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
