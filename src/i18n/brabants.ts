@@ -499,4 +499,5 @@ export const brabants: Record<string, string> = {
   "Menu": "Menu",
   "Kies wat je onderin wilt zien (hooguit {n}). De rest staat hierboven.": "Kies wa ge onderin wilt zien (hooguit {n}). De rest staat hierboven.",
   "Siri": "Siri",
+  "Onderin is vol. Haal er eerst één weg om een andere te kiezen.": "Onderin is ’t vol. Haal er eerst ene weg om unne andere te kiezen.",
 };

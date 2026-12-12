@@ -649,3 +649,8 @@ select.inline-select { width: auto; }
 .sublist li + li { border-top: 1px solid var(--border); }
 .fold-body > .sublist:first-child { margin-top: -4px; }
 .fold-body > .sublist:last-child { border-bottom: none; margin-bottom: -16px; }
+/* Links een niveau dieper (in een kaart): gewoon zwart, niet vet */
+.sublist .link-title { color: var(--text, inherit); font-weight: 400; }
+/* Menu onderaan vol: wat er niet meer bij kan, vergrijsd en doorgestreept */
+.check-row.vol { opacity: 0.45; }
+.check-row.vol .check-label { text-decoration: line-through; }

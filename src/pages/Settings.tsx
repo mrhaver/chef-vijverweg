@@ -53,17 +53,22 @@ export default function Settings() {
         )}
         <h3>{t('Menu onderaan')}</h3>
         <p className="muted small">{t('Kies wat je onderin wilt zien (hooguit {n}). De rest staat hierboven.', { n: MAX_NAV })}</p>
-        {NAV_ITEMS.map((i) => (
-          <label key={i.id} className="row check-row">
-            <input
-              type="checkbox"
-              checked={inNav(i.id)}
-              disabled={(!inNav(i.id) && nav.length >= MAX_NAV) || (inNav(i.id) && nav.length === 1)}
-              onChange={() => toggleNav(i.id)}
-            />
-            <i.icon size={18} /> {i.label()}
-          </label>
-        ))}
+        {NAV_ITEMS.map((i) => {
+          // Vol: er staan er al MAX_NAV onderin, dus deze kan er niet bij (vergrijsd en doorgestreept)
+          const vol = !inNav(i.id) && nav.length >= MAX_NAV;
+          return (
+            <label key={i.id} className={`row check-row${vol ? ' vol' : ''}`}>
+              <input
+                type="checkbox"
+                checked={inNav(i.id)}
+                disabled={vol || (inNav(i.id) && nav.length === 1)}
+                onChange={() => toggleNav(i.id)}
+              />
+              <i.icon size={18} /> <span className="check-label">{i.label()}</span>
+            </label>
+          );
+        })}
+        {nav.length >= MAX_NAV && <p className="muted small">{t('Onderin is vol. Haal er eerst één weg om een andere te kiezen.')}</p>}
       </Kaart>
       <Kaart id="huishouden" standaardOpen titel={<><Home size={18} /> {t('Huishouden: {name}', { name: household!.name })}</>}>
         <div className="info-rows">
