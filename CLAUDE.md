@@ -22,9 +22,13 @@ Antwoord de gebruiker in het **Nederlands**.
 - Vite + React + TypeScript, HashRouter, vite-plugin-pwa, lucide-react. `VITE_BASE=./` (relatieve paden).
 - Supabase: Postgres met RLS, RPC's (`admin_*`, `reserve_ai`, `ai_quota`, `report_chat`), Edge Functions (Deno)
   `chef-chat`, `recipe-from-photo`, `recipe-from-url` met `npm:@anthropic-ai/sdk`, en `boodschap`
-  (boodschappen via een koppelcode, voor Siri/iPhone-opdrachten; tabel `link_tokens`, alleen de hash wordt bewaard).
+  (boodschappen via een koppelcode, voor Siri/iPhone-opdrachten; tabel `link_tokens`, alleen de hash wordt bewaard),
+  en `recipe-image` (AI-plaatje via OpenAI, in de openbare bucket `recept-plaatjes`). Chefke zoekt foto's bij Pexels
+  (tool `propose_recipe_image`); sleutels `PEXELS_API_KEY` en `OPENAI_API_KEY` staan in GitHub-secrets en worden door
+  `supabase/plaatjes-sleutels.sh` in Supabase gezet (beta en productie). Zelf foto's van willekeurige websites kopiëren: nee (auteursrecht).
 - Abonnementen (tabel `plans`): `afwasser` (gratis proefversie: limieten per week, tot 25 recepten, geen Siri),
   `hulpkok` (€1 p/m, limieten per dag), `chef` (Chef-kok, €2 p/m, onbeperkt). Betalen is nog niet gekoppeld.
+  Plaatjes bij recepten: `plans.daily_ai_images` (0 = niet in het abonnement; Hulpkok 1, Chef-kok 10 AI-plaatjes per dag).
 
 ## Regels
 - **Vertalingen:** Nederlandse tekst is de sleutel (`t('...')`, `plural(...)`). Elke sleutel moet in

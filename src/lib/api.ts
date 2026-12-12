@@ -103,6 +103,7 @@ export async function saveRecipe(
     tags: (draft.tags ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean),
     source: draft.source?.trim() || null,
     image_url: draft.image_url?.trim() || null,
+    image_credit: draft.image_url?.trim() ? draft.image_credit ?? null : null,
     updated_at: new Date().toISOString(),
   };
   let recipeId = id;
@@ -137,6 +138,7 @@ export function recipeToDraft(r: Recipe): RecipeDraft {
     tags: r.tags,
     source: r.source ?? '',
     image_url: r.image_url ?? '',
+    image_credit: r.image_credit ?? null,
     ingredients: (r.recipe_ingredients ?? []).map((ri) => ({
       name: ri.ingredient?.name ?? '',
       category: ri.ingredient?.category,
@@ -252,6 +254,14 @@ export interface AiQuota {
   max_recipes?: number | null; // null = onbeperkt
   recipes?: number;
   siri?: boolean;
+  image_limit?: number | null; // AI-plaatjes; 0 = plaatjes niet in het abonnement, null = onbeperkt
+  image_used?: number;
+  image_remaining?: number | null;
+}
+
+/** Foto bij een recept zetten (bv. gekozen uit de Pexels-foto's in de chat). */
+export async function setRecipeImage(id: string, imageUrl: string, credit: string | null) {
+  check(await supabase.from('recipes').update({ image_url: imageUrl, image_credit: credit }).eq('id', id));
 }
 
 /** Hoeveel AI-foto's het huishouden vandaag nog heeft; null als de AI nog niet is ingesteld. */

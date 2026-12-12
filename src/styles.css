@@ -527,6 +527,13 @@ button.link.danger-link { color: var(--danger); flex-shrink: 0; }
 .action-card strong { display: flex; align-items: center; gap: 6px; }
 .action-list { padding-left: 0; list-style: none; font-size: 0.92rem; }
 .action-btn { align-self: flex-start; }
+.photo-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.photo-option { display: flex; flex-direction: column; gap: 2px; padding: 0; border: 2px solid transparent; border-radius: 10px; background: none; overflow: hidden; min-width: 0; }
+.photo-option img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; display: block; }
+.photo-option.chosen { border-color: var(--green); }
+.photo-credit { display: block; width: 100%; text-align: left; font-size: 0.72rem; color: var(--muted, #777); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px 2px; }
+.image-chosen { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 10px; }
+.image-credit { margin: -6px 0 8px; text-align: right; font-size: 0.75rem; }
 .done-label { color: var(--green); display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
 label.check-row { flex-direction: row; align-items: center; gap: 10px; font-size: 1rem; color: var(--text, inherit); }
 .check-row input { width: 20px; height: 20px; flex: none; margin: 0; }

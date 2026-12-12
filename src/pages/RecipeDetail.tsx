@@ -62,6 +62,11 @@ export default function RecipeDetail() {
         <Link to={`/recepten/${recipe.id}/bewerken`} className="button"><Pencil size={16} /> {t('Bewerken')}</Link>
       </header>
       {recipe.image_url && <img className="hero-img" src={recipe.image_url} alt="" />}
+      {recipe.image_url && recipe.image_credit && (
+        <p className="image-credit muted small">
+          {recipe.image_credit === 'AI' ? t('Plaatje gemaakt door AI') : t('Foto: {wie}', { wie: recipe.image_credit })}
+        </p>
+      )}
       <h1>{recipe.title}</h1>
       {recipe.description && <p>{recipe.description}</p>}
       <p className="muted small">

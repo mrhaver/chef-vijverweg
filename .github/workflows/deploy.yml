@@ -135,6 +135,13 @@ jobs:
             | api -X POST "$A/projects/$REF/secrets" -d @- > /dev/null
           echo "Inlogadres en ANTHROPIC_API_KEY ingesteld."
 
+      - name: Plaatjes-sleutels instellen (Pexels en OpenAI)
+        env:
+          REF: ${{ steps.project.outputs.ref }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: supabase/plaatjes-sleutels.sh "$REF"
+
       - name: Mail instellen (afzender en opmaak)
         env:
           REF: ${{ steps.project.outputs.ref }}
@@ -316,6 +323,13 @@ jobs:
         if: steps.check.outputs.enabled == 'true'
         # De functies controleren zelf of je bent ingelogd, daarom zonder JWT-controle van Supabase
         run: supabase functions deploy --use-api --no-verify-jwt --yes
+
+      - name: Plaatjes-sleutels instellen (Pexels en OpenAI)
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: supabase/plaatjes-sleutels.sh "$SUPABASE_PROJECT_REF"
 
       - name: Mail instellen (afzender en opmaak)
         if: steps.check.outputs.enabled == 'true'

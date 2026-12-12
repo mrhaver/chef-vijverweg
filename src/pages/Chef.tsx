@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CalendarPlus, Camera, Check, ChefHat, Flag, RotateCcw, Send, ShoppingCart, Utensils } from 'lucide-react';
+import { CalendarPlus, Camera, Check, ChefHat, Flag, ImageIcon, RotateCcw, Send, ShoppingCart, Sparkles, Utensils } from 'lucide-react';
 import { useAuth, useHouseholdId } from '../lib/auth';
-import { addMeal, addShoppingItem, getAiQuota, listShopping, type AiQuota } from '../lib/api';
-import { loadChat, pagePath, reportChat, saveChat, sendChat, type ChatAction, type ChatMessage, type ChatRecipe } from '../lib/chat';
+import { addMeal, addShoppingItem, getAiQuota, listShopping, setRecipeImage, type AiQuota } from '../lib/api';
+import { drawRecipeImage, loadChat, pagePath, reportChat, saveChat, sendChat, type ChatAction, type ChatMessage, type ChatRecipe } from '../lib/chat';
 import type { RecipeDraft } from '../import';
 import { photoImporter } from '../import/photo';
 import { urlImporter } from '../import/url';
@@ -256,6 +256,67 @@ function toDraft(r: ChatRecipe): RecipeDraft {
 const dayLabel = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
 
+/** Kies een van de Pexels-foto's of laat de AI een plaatje maken; het komt meteen bij het recept. */
+function ImageCard({ action, done, onDone }: { action: Extract<ChatAction, { type: 'recipe_image' }>; done: boolean; onDone: () => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(key: string, fn: () => Promise<string>) {
+    setBusy(key);
+    setError(null);
+    try {
+      setChosen(await fn());
+      onDone();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="card action-card">
+      <strong><ImageIcon size={16} /> {t('Plaatje voor {titel}', { titel: action.title })}</strong>
+      {chosen && <img className="image-chosen" src={chosen} alt="" />}
+      {action.photos.length > 0 ? (
+        <>
+          <div className="photo-pick">
+            {action.photos.map((p) => (
+              <button
+                key={p.url}
+                type="button"
+                className={`photo-option${chosen === p.url ? ' chosen' : ''}`}
+                disabled={busy != null}
+                aria-label={t('Kies deze foto')}
+                onClick={() => run(p.url, async () => {
+                  await setRecipeImage(action.recipe_id, p.url, `${p.photographer} / Pexels`);
+                  return p.url;
+                })}
+              >
+                <img src={p.thumb} alt={p.alt} loading="lazy" />
+                <span className="photo-credit">{busy === p.url ? '…' : p.photographer}</span>
+              </button>
+            ))}
+          </div>
+          <span className="muted small">
+            {t('Tik op een foto om hem bij het recept te zetten.')} {t("Foto's van")} <a href="https://www.pexels.com" target="_blank" rel="noreferrer">Pexels</a>
+          </span>
+        </>
+      ) : (
+        <span className="muted small">{t('Geen passende foto gevonden.')}</span>
+      )}
+      {action.can_draw && (
+        <button type="button" disabled={busy != null} onClick={() => run('ai', async () => (await drawRecipeImage(action.recipe_id, action.prompt)).image_url)}>
+          <Sparkles size={16} /> {busy === 'ai' ? t('De AI maakt een plaatje…') : action.photos.length ? t('Niks leuks? Laat de AI er een maken') : t('Laat de AI een plaatje maken')}
+        </button>
+      )}
+      {done && <><span className="done-label"><Check size={16} /> {t('Bij het recept gezet')}</span> <Link to={`/recepten/${action.recipe_id}`} className="small">{t('Bekijk recept')}</Link></>}
+      {error && <p className="error">{error}</p>}
+    </div>
+  );
+}
+
 function ActionCard({ action, done, onDone }: { action: ChatAction; done: boolean; onDone: () => void }) {
   const householdId = useHouseholdId();
   const navigate = useNavigate();
@@ -276,6 +337,8 @@ function ActionCard({ action, done, onDone }: { action: ChatAction; done: boolea
   }
 
   const doneLabel = <span className="done-label"><Check size={16} /> {t('Gedaan')}</span>;
+
+  if (action.type === 'recipe_image') return <ImageCard action={action} done={done} onDone={onDone} />;
 
   if (action.type === 'open_page') {
     return (

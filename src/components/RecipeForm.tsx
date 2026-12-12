@@ -187,7 +187,7 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
           </label>
           <label>
             {t('Link naar foto (optioneel)')}
-            <input type="url" value={draft.image_url ?? ''} onChange={(e) => set('image_url', e.target.value)} placeholder="https://…" />
+            <input type="url" value={draft.image_url ?? ''} onChange={(e) => setDraft((d) => ({ ...d, image_url: e.target.value, image_credit: null }))} placeholder="https://…" />
           </label>
         </section>
         {error && <p className="error">{error}</p>}

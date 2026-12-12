@@ -23,6 +23,8 @@ export interface RecipeDraft {
   tags?: string[];
   source?: string;
   image_url?: string;
+  /** Maker van de foto ("Naam / Pexels" of "AI"); vervalt als je de link aanpast */
+  image_credit?: string | null;
   ingredients: DraftIngredient[];
   /** Herkende ruwe tekst, om naast het formulier te tonen */
   rawText?: string;
