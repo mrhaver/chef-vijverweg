@@ -480,7 +480,7 @@ button.link.danger-link { color: var(--danger); flex-shrink: 0; }
 .chat-page { display: flex; flex-direction: column; }
 .chat-page h1 { gap: 8px; }
 .chat-log { flex: 1; display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
-.bubble { max-width: 88%; padding: 10px 14px; border-radius: 18px; line-height: 1.4; display: flex; flex-direction: column; gap: 8px; }
+.bubble { max-width: 88%; min-width: 0; overflow-wrap: anywhere; word-break: break-word; padding: 10px 14px; border-radius: 18px; line-height: 1.4; display: flex; flex-direction: column; gap: 8px; }
 .bubble p { margin: 0; white-space: pre-wrap; }
 .bubble.assistant { align-self: flex-start; background: #fff; border: 1px solid var(--border); border-bottom-left-radius: 6px; }
 .bubble.user { align-self: flex-end; background: var(--green); color: #fff; border-bottom-right-radius: 6px; }
