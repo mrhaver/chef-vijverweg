@@ -93,3 +93,43 @@ export function parseBoodschappen(tekst: string): BoodschapItem[] {
   }
   return items;
 }
+
+// ---------------------------------------------------------------
+// Boodschappen die de AI uit lange tekst of een foto haalt: controleren en koppelen aan bestaande ingrediënten
+// ---------------------------------------------------------------
+export const MAX_AI_ITEMS = 60;
+
+export interface AiBoodschap {
+  name: string;
+  quantity: number | null;
+  unit: string | null;
+  category: string;
+  ingredient_id: string | null;
+}
+
+type Bekend = { id: string; name: string; category: string };
+
+/** Alleen geldige regels, met een toegestane eenheid en afdeling; bekende ingrediënten krijgen hun naam en afdeling. */
+export function schoonAiBoodschappen(raw: unknown, units: string[], categories: string[], bekend: Bekend[]): AiBoodschap[] {
+  if (!Array.isArray(raw)) return [];
+  const byName = new Map(bekend.map((b) => [b.name.trim().toLowerCase(), b]));
+  const out: AiBoodschap[] = [];
+  for (const r of raw) {
+    const name = typeof r?.name === 'string' ? r.name.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+    if (!name) continue;
+    const q = typeof r.quantity === 'number' && Number.isFinite(r.quantity) && r.quantity > 0 && r.quantity < 100000 ? r.quantity : null;
+    const unit = typeof r.unit === 'string' && units.includes(r.unit) && r.unit !== '' ? r.unit : null;
+    const claimed = typeof r.existing_ingredient === 'string' ? byName.get(r.existing_ingredient.trim().toLowerCase()) : undefined;
+    const known = claimed ?? byName.get(name.toLowerCase());
+    const category = known?.category ?? (typeof r.category === 'string' && categories.includes(r.category) ? r.category : 'Overig');
+    out.push({
+      name: known?.name ?? name.charAt(0).toLocaleUpperCase('nl') + name.slice(1),
+      quantity: q,
+      unit: q == null ? null : unit,
+      category,
+      ingredient_id: known?.id ?? null,
+    });
+    if (out.length >= MAX_AI_ITEMS) break;
+  }
+  return out;
+}

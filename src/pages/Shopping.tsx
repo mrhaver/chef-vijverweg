@@ -9,6 +9,7 @@ import { type ShoppingItem } from '../lib/types';
 import { categoryOrder, useCatalog } from '../lib/catalog';
 import { useAsync } from '../lib/useAsync';
 import { plural, t } from '../i18n';
+import ShoppingBulk from '../components/ShoppingBulk';
 
 export default function Shopping() {
   const { categories } = useCatalog();
@@ -148,6 +149,7 @@ export default function Shopping() {
         </datalist>
         <button className="primary" disabled={!text.trim()} aria-label={t('Toevoegen')}><Plus size={20} /></button>
       </form>
+      <ShoppingBulk householdId={householdId} onAdded={reload} />
       {error && <p className="error">{error}</p>}
       {items == null && !error && <GroupedListSkeleton />}
       {items?.length === 0 && <p className="muted">{t('De lijst is leeg. Voeg iets toe of zet een recept op de lijst.')}</p>}

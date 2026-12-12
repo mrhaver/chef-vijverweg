@@ -175,6 +175,14 @@ jobs:
           REF: ${{ steps.project.outputs.ref }}
         run: supabase/functies-opruimen.sh "$REF"
 
+      - name: Betalen instellen (Stripe, testmodus)
+        # Een fout bij Stripe mag de rest van de uitrol niet tegenhouden (je ziet hem wel als waarschuwing)
+        continue-on-error: true
+        env:
+          REF: ${{ steps.project.outputs.ref }}
+          STRIPE_KEY: ${{ secrets.STRIPE_SECRET_KEY_BETA }}
+        run: supabase/stripe-instellen.sh "$REF"
+
       - name: Eerste gebruiker beheerder en Chef-kok maken
         env:
           REF: ${{ steps.project.outputs.ref }}
@@ -331,6 +339,14 @@ jobs:
       - name: Opgeheven Edge Functions verwijderen
         if: steps.check.outputs.enabled == 'true'
         run: supabase/functies-opruimen.sh "$SUPABASE_PROJECT_REF"
+
+      - name: Betalen instellen (Stripe)
+        # Een fout bij Stripe mag de rest van de uitrol niet tegenhouden (je ziet hem wel als waarschuwing)
+        continue-on-error: true
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          STRIPE_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+        run: supabase/stripe-instellen.sh "$SUPABASE_PROJECT_REF"
 
       - name: Pexels-sleutel instellen (foto's bij recepten)
         if: steps.check.outputs.enabled == 'true'

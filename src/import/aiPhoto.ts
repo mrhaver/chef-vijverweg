@@ -6,7 +6,7 @@ import { t } from '../i18n';
 export { AiImportError } from './aiInvoke';
 
 /** Foto verkleinen naar max 1568px (meer helpt de AI niet) en als JPEG base64 teruggeven. */
-async function toJpegBase64(file: File): Promise<string> {
+export async function toJpegBase64(file: File): Promise<string> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   const scale = Math.min(1, 1568 / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');

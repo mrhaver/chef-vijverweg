@@ -257,6 +257,13 @@ export interface AiQuota {
   image_limit?: number | null; // AI-plaatjes; 0 = plaatjes niet in het abonnement, null = onbeperkt
   image_used?: number;
   image_remaining?: number | null;
+  shopping_limit?: number | null; // AI-boodschappenlijsten; 0 = niet in het abonnement, null = onbeperkt
+  shopping_used?: number;
+  shopping_remaining?: number | null;
+  price_cents?: number;
+  plan_until?: string | null; // einde van de lopende betaalperiode
+  stripe_status?: string | null; // active, trialing, past_due, canceled, …
+  has_subscription?: boolean;
 }
 
 /** Foto bij een recept zetten (bv. gekozen uit de Pexels-foto's in de chat). */

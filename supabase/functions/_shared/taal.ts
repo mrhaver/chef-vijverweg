@@ -53,6 +53,13 @@ const VAST: Record<string, string> = {
   'Daar kan ik je niet mee helpen.': 'Daar kan ik oe nie mee helpen.',
   'Ik kreeg er even geen goed antwoord op. Probeer het anders te vragen.': 'Ik kreeg er efkes gin goed antwoord op. Vraag het eens op een andere manier.',
   'Er ging iets mis bij de chat. Probeer het nog eens.': 'Er ging iets mis bij het kletsen. Probeer het nog ’s.',
+  'Betalen is nog niet ingesteld.': 'Betalen is nog nie ingesteld.',
+  'Je hebt nog geen betaald abonnement.': 'Ge hebt nog gin betaald abonnement.',
+  'Onbekend abonnement.': 'Da abonnement kennen we nie.',
+  'Stripe gaf een fout. Probeer het later nog eens.': 'Stripe deed moeilijk. Probeer het straks nog ’s.',
+  'Plak een lijstje of kies een foto.': 'Plak unne lijst of kies unne foto.',
+  'Ik vond er geen boodschappen in.': 'Ik vond er gin boodschappen in.',
+  'Er ging iets mis bij het lezen. Probeer het nog eens.': 'Er ging iets mis bij ’t lezen. Probeer het nog ’s.',
 };
 
 // Zeeuws-Vlaams: de meest voorkomende meldingen; de rest blijft gewoon Nederlands.
@@ -67,6 +74,13 @@ const ZEEUWS: Record<string, string> = {
   'AI-fout': 'De AI deed moeilijk',
   'Daar kan ik je niet mee helpen.': 'Daor kan ’k joe nie mee ’elpen.',
   'Er ging iets mis bij de chat. Probeer het nog eens.': 'Er gieng iets mis bie ’t klappen. Probeer ’t nog ’s.',
+  'Betalen is nog niet ingesteld.': 'Betalen is nog nie ingesteld.',
+  'Je hebt nog geen betaald abonnement.': 'Ge ’ei nog gin betaald abonnement.',
+  'Onbekend abonnement.': 'Da abonnement kenne we nie.',
+  'Stripe gaf een fout. Probeer het later nog eens.': 'Stripe deed moeilijk. Probeer ’t straks nog ’s.',
+  'Plak een lijstje of kies een foto.': 'Plak e lijstje of kies e foto.',
+  'Ik vond er geen boodschappen in.': '’k Vond er gin commissies in.',
+  'Er ging iets mis bij het lezen. Probeer het nog eens.': 'Er gieng iets mis bie ’t lezen. Probeer ’t nog ’s.',
 };
 
 const PATRONEN: [RegExp, string][] = [
