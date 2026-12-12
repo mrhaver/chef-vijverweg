@@ -135,11 +135,10 @@ jobs:
             | api -X POST "$A/projects/$REF/secrets" -d @- > /dev/null
           echo "Inlogadres en ANTHROPIC_API_KEY ingesteld."
 
-      - name: Plaatjes-sleutels instellen (Pexels en OpenAI)
+      - name: Pexels-sleutel instellen (foto's bij recepten)
         env:
           REF: ${{ steps.project.outputs.ref }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: supabase/plaatjes-sleutels.sh "$REF"
 
       - name: Mail instellen (afzender en opmaak)
@@ -170,6 +169,11 @@ jobs:
 
       - name: Edge Functions deployen
         run: supabase functions deploy --use-api --no-verify-jwt --yes
+
+      - name: Opgeheven Edge Functions verwijderen
+        env:
+          REF: ${{ steps.project.outputs.ref }}
+        run: supabase/functies-opruimen.sh "$REF"
 
       - name: Eerste gebruiker beheerder en Chef-kok maken
         env:
@@ -324,11 +328,14 @@ jobs:
         # De functies controleren zelf of je bent ingelogd, daarom zonder JWT-controle van Supabase
         run: supabase functions deploy --use-api --no-verify-jwt --yes
 
-      - name: Plaatjes-sleutels instellen (Pexels en OpenAI)
+      - name: Opgeheven Edge Functions verwijderen
+        if: steps.check.outputs.enabled == 'true'
+        run: supabase/functies-opruimen.sh "$SUPABASE_PROJECT_REF"
+
+      - name: Pexels-sleutel instellen (foto's bij recepten)
         if: steps.check.outputs.enabled == 'true'
         env:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: supabase/plaatjes-sleutels.sh "$SUPABASE_PROJECT_REF"
 
       - name: Mail instellen (afzender en opmaak)

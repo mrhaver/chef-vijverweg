@@ -121,17 +121,16 @@ function tools(c: Catalogus): Anthropic.Tool[] {
     {
       name: 'propose_recipe_image',
       description:
-        'Zoek een passende foto bij een BESTAAND recept (recipe_id uit de lijst). De app toont 3 foto\'s van Pexels om uit te kiezen, ' +
-        'en een knop om een AI-plaatje te laten maken als er niets leuks bij zit. De gebruiker kiest zelf. Eén aanroep per recept.',
+        'Zoek een passende foto bij een BESTAAND recept (recipe_id uit de lijst). De app toont 3 foto\'s van Pexels om uit te kiezen. ' +
+        'De gebruiker kiest zelf. Eén aanroep per recept. Plaatjes maken kan niet.',
       strict: true,
       input_schema: {
         type: 'object',
         additionalProperties: false,
-        required: ['recipe_id', 'search_query', 'image_description'],
+        required: ['recipe_id', 'search_query'],
         properties: {
           recipe_id: { type: 'string' },
           search_query: { type: 'string', description: 'Korte Engelse zoekterm voor een fotobank, 2-4 woorden (bv. "beef stew", "pasta pesto")' },
-          image_description: { type: 'string', description: 'Eén Engelse zin die het gerecht beschrijft voor een AI-plaatje (belangrijkste ingrediënten, hoe het eruitziet)' },
         },
       },
     },
@@ -280,7 +279,6 @@ async function handle(req: Request): Promise<Response> {
     const imagesInPlan = imageLimit !== 0 && imageLimit !== undefined;
     const planName = (quotaBefore as { plan_name?: string } | null)?.plan_name ?? '';
     const pexelsKey = Deno.env.get('PEXELS_API_KEY');
-    const canDraw = imagesInPlan && !!Deno.env.get('OPENAI_API_KEY');
     const { data: lessonRows } = await admin.from('chef_lessons').select('text').eq('active', true).order('id').limit(MAX_LESSONS);
     const lessons = ((lessonRows ?? []) as { text: string }[]).map((l) => `- ${l.text}`).join('\n');
     const recipeList = (recipes ?? []) as { id: string; title: string; tags: string[]; servings: number; prep_minutes: number | null; image_url: string | null }[];
@@ -295,7 +293,7 @@ async function handle(req: Request): Promise<Response> {
       `Vandaag: ${weekday.format(today)} (${todayIso}), week ${isoWeek(todayIso)}.`,
       `Naam gebruiker: ${member.display_name ?? 'onbekend'}.`,
       imagesInPlan
-        ? `Plaatjes bij recepten: zit in het abonnement ${planName}.${imageLimit != null ? ` AI-plaatjes: hooguit ${imageLimit} per dag.` : ''}`
+        ? `Plaatjes bij recepten: zit in het abonnement ${planName}.`
         : `Plaatjes bij recepten: zit NIET in het abonnement ${planName} (wel in Hulpkok en Chef-kok).`,
       `Recepten van het huishouden (${recipeList.length}):`,
       ...recipeList.map((r) => `- ${r.id} | ${r.title} | ${r.servings} pers.${r.prep_minutes ? ` | ${r.prep_minutes} min` : ''}${r.tags?.length ? ` | ${r.tags.join(', ')}` : ''}${r.image_url ? ' | heeft plaatje' : ''}`),
@@ -350,7 +348,7 @@ async function handle(req: Request): Promise<Response> {
         const outcome: Outcome = actions.length >= MAX_ACTIONS
           ? { ok: false, msg: 'Genoeg voorstellen voor nu; rond af.' }
           : block.name === 'propose_recipe_image'
-          ? await imageAction(block.input as Record<string, unknown>, recipeIds, { imagesInPlan, planName, pexelsKey, canDraw })
+          ? await imageAction(block.input as Record<string, unknown>, recipeIds, { imagesInPlan, planName, pexelsKey })
           : toAction(block.name, block.input as Record<string, unknown>, recipeIds, today);
         if ('action' in outcome) actions.push(outcome.action);
         results.push({
@@ -377,26 +375,24 @@ async function handle(req: Request): Promise<Response> {
 
 type Outcome = { action: Record<string, unknown> } | { ok: false; msg: string };
 
-/** Foto's zoeken bij Pexels voor een bestaand recept; de app laat de gebruiker kiezen (of een AI-plaatje maken). */
+/** Foto's zoeken bij Pexels voor een bestaand recept; de app laat de gebruiker kiezen. */
 async function imageAction(
   input: Record<string, unknown>,
   recipes: Map<string, { title: string }>,
-  o: { imagesInPlan: boolean; planName: string; pexelsKey: string | undefined; canDraw: boolean },
+  o: { imagesInPlan: boolean; planName: string; pexelsKey: string | undefined },
 ): Promise<Outcome> {
   if (!o.imagesInPlan) return { ok: false, msg: `Plaatjes zitten niet in het abonnement ${o.planName}; wel in Hulpkok en Chef-kok. Zeg dat kort.` };
   const recipeId = String(input.recipe_id ?? '');
   const recipe = recipes.get(recipeId);
   if (!recipe) return { ok: false, msg: 'Dat recept bestaat niet.' };
   const photos = await zoekPexels(String(input.search_query ?? recipe.title), o.pexelsKey);
-  if (!photos.length && !o.canDraw) return { ok: false, msg: 'Plaatjes zoeken lukt nu niet (nog niet ingesteld of geen resultaat). Zeg dat kort.' };
+  if (!photos.length) return { ok: false, msg: 'Plaatjes zoeken lukt nu niet (nog niet ingesteld of geen resultaat). Zeg dat kort.' };
   return {
     action: {
       type: 'recipe_image',
       recipe_id: recipeId,
       title: recipe.title,
       photos,
-      prompt: String(input.image_description ?? '').slice(0, 300),
-      can_draw: o.canDraw,
     },
   };
 }

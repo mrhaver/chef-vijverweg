@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { instagramAfbeelding, pexelsFotos, plaatjePrompt, siteAfbeelding } from '../../supabase/functions/_shared/plaatjes';
+import { pexelsFotos, siteAfbeelding } from '../../supabase/functions/_shared/plaatjes';
 
 const foto = (id: number, host = 'https://images.pexels.com') => ({
   id,
@@ -33,20 +33,6 @@ describe('pexelsFotos', () => {
   });
 });
 
-describe('plaatjePrompt', () => {
-  it('maakt een opdracht met gerecht en details, zonder regeleinden', () => {
-    const p = plaatjePrompt('Stamppot\nboerenkool', 'with smoked sausage');
-    expect(p).toContain('"Stamppot boerenkool"');
-    expect(p).toContain('Details: with smoked sausage.');
-    expect(p).toContain('No text');
-  });
-  it('werkt zonder beschrijving en kapt lange tekst af', () => {
-    const p = plaatjePrompt('x'.repeat(500), null);
-    expect(p).not.toContain('Details');
-    expect(p).toContain(`"${'x'.repeat(120)}"`);
-  });
-});
-
 describe('siteAfbeelding', () => {
   const base = 'https://www.ah.nl/allerhande/recept/R-1/stoofvlees';
   it('neemt de schema.org-foto, ook als object of lijst', () => {
@@ -61,16 +47,5 @@ describe('siteAfbeelding', () => {
   it('slaat data-links over en geeft null zonder foto', () => {
     expect(siteAfbeelding('<meta property="og:image" content="data:image/png;base64,xx">', 'data:image/gif;base64,yy', base)).toBeNull();
     expect(siteAfbeelding('<p>niks</p>', null, base)).toBeNull();
-  });
-});
-
-describe('instagramAfbeelding', () => {
-  it('haalt foto en maker uit de embed-pagina', () => {
-    const html = '<a class="CaptionUsername" href="/x">kookmetkim</a><img class="EmbeddedMediaImage" alt="" src="https://scontent-ams2-1.cdninstagram.com/v/t51/123.jpg?stp=a&amp;oh=b" srcset="x">';
-    expect(instagramAfbeelding(html)).toEqual({ url: 'https://scontent-ams2-1.cdninstagram.com/v/t51/123.jpg?stp=a&oh=b', user: 'kookmetkim' });
-  });
-  it('accepteert alleen plaatjes van Instagram zelf', () => {
-    expect(instagramAfbeelding('<img class="EmbeddedMediaImage" src="https://evil.example/a.jpg">')).toBeNull();
-    expect(instagramAfbeelding('<div>geen foto</div>')).toBeNull();
   });
 });

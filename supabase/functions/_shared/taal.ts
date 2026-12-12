@@ -53,10 +53,6 @@ const VAST: Record<string, string> = {
   'Daar kan ik je niet mee helpen.': 'Daar kan ik oe nie mee helpen.',
   'Ik kreeg er even geen goed antwoord op. Probeer het anders te vragen.': 'Ik kreeg er efkes gin goed antwoord op. Vraag het eens op een andere manier.',
   'Er ging iets mis bij de chat. Probeer het nog eens.': 'Er ging iets mis bij het kletsen. Probeer het nog ’s.',
-  'AI-plaatjes zijn nog niet ingesteld.': 'AI-plaatjes zijn nog nie ingesteld.',
-  'Dat recept bestaat niet (meer).': 'Da recept is er nie (meer).',
-  'De AI wilde dit plaatje niet maken.': 'De AI wou da plaatje nie maken.',
-  'Het maken van het plaatje lukte niet. Probeer het nog eens.': 'Het plaatje maken is nie gelukt. Probeer het nog ’s.',
 };
 
 // Zeeuws-Vlaams: de meest voorkomende meldingen; de rest blijft gewoon Nederlands.
@@ -71,10 +67,6 @@ const ZEEUWS: Record<string, string> = {
   'AI-fout': 'De AI deed moeilijk',
   'Daar kan ik je niet mee helpen.': 'Daor kan ’k joe nie mee ’elpen.',
   'Er ging iets mis bij de chat. Probeer het nog eens.': 'Er gieng iets mis bie ’t klappen. Probeer ’t nog ’s.',
-  'AI-plaatjes zijn nog niet ingesteld.': 'AI-plaatjes zie nog nie ingesteld.',
-  'Dat recept bestaat niet (meer).': 'Da recept bestaot nie (meer).',
-  'De AI wilde dit plaatje niet maken.': 'De AI wou da plaatje nie maken.',
-  'Het maken van het plaatje lukte niet. Probeer het nog eens.': '’t Plaatje maken is nie gelukt. Probeer ’t nog ’s.',
 };
 
 const PATRONEN: [RegExp, string][] = [

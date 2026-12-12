@@ -51,7 +51,7 @@ export interface Recipe {
   tags: string[];
   source: string | null;
   image_url: string | null;
-  /** Wie de foto maakte ("Naam / Pexels") of "AI" */
+  /** Wie de foto maakte ("Naam / Pexels") */
   image_credit?: string | null;
   share_token: string | null;
   recipe_ingredients?: RecipeIngredient[];

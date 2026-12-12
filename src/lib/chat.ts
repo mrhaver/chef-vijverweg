@@ -22,8 +22,8 @@ export type ChatAction =
   | { type: 'week_menu'; days: { date: string; recipe_id: string; title: string; servings: number }[] }
   | { type: 'recipe'; recipe: ChatRecipe }
   | { type: 'shopping'; items: { name: string; quantity: number | null; unit: string; category: string }[] }
-  /** Foto's van Pexels bij een bestaand recept, met eventueel de knop voor een AI-plaatje */
-  | { type: 'recipe_image'; recipe_id: string; title: string; photos: ChatPhoto[]; prompt: string; can_draw: boolean }
+  /** Foto's van Pexels bij een bestaand recept */
+  | { type: 'recipe_image'; recipe_id: string; title: string; photos: ChatPhoto[] }
   /** Alleen in de app: recept ingelezen van een foto of link die je in de chat stuurde */
   | { type: 'draft'; draft: RecipeDraft };
 
@@ -89,20 +89,6 @@ export async function sendChat(history: ChatMessage[]): Promise<{ reply: string;
     throw new ChatError(t('De AI-functie is niet bereikbaar. Controleer je internetverbinding.'), 'unavailable');
   }
   return { reply: data?.reply ?? '', actions: Array.isArray(data?.actions) ? data.actions : [], quota: data?.quota ?? null, reported: data?.reported === true };
-}
-
-/** Een AI-plaatje laten maken en bij het recept bewaren (telt als AI-plaatje in het abonnement). */
-export async function drawRecipeImage(recipeId: string, prompt: string): Promise<{ image_url: string; quota: AiQuota | null }> {
-  const { data, error } = await supabase.functions.invoke('recipe-image', { body: { recipe_id: recipeId, prompt, lang: getLang() } });
-  if (error) {
-    if (error instanceof FunctionsHttpError) {
-      if (error.context.status === 404) throw new ChatError(t('AI-plaatjes zijn nog niet ingesteld.'), 'unavailable');
-      const res = (await error.context.json().catch(() => null)) as Record<string, unknown> | null;
-      throw new ChatError(typeof res?.error === 'string' ? res.error : t('De AI gaf een fout.'), typeof res?.code === 'string' ? res.code : 'ai_error');
-    }
-    throw new ChatError(t('De AI-functie is niet bereikbaar. Controleer je internetverbinding.'), 'unavailable');
-  }
-  return { image_url: String(data?.image_url ?? ''), quota: data?.quota ?? null };
 }
 
 /** "Hier kwam ik niet uit": het gesprek tot en met dit bericht doorgeven aan de beheerder. */

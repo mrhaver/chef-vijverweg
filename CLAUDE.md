@@ -22,15 +22,14 @@ Antwoord de gebruiker in het **Nederlands**.
 - Vite + React + TypeScript, HashRouter, vite-plugin-pwa, lucide-react. `VITE_BASE=./` (relatieve paden).
 - Supabase: Postgres met RLS, RPC's (`admin_*`, `reserve_ai`, `ai_quota`, `report_chat`), Edge Functions (Deno)
   `chef-chat`, `recipe-from-photo`, `recipe-from-url` met `npm:@anthropic-ai/sdk`, en `boodschap`
-  (boodschappen via een koppelcode, voor Siri/iPhone-opdrachten; tabel `link_tokens`, alleen de hash wordt bewaard),
-  en `recipe-image` (AI-plaatje via OpenAI, in de openbare bucket `recept-plaatjes`). Chefke zoekt foto's bij Pexels
-  (tool `propose_recipe_image`); sleutels `PEXELS_API_KEY` en `OPENAI_API_KEY` staan in GitHub-secrets en worden door
-  `supabase/plaatjes-sleutels.sh` in Supabase gezet (beta en productie). Zelf foto's van willekeurige websites kopiëren: nee (auteursrecht).
-  Bij een link-import (`recipe-from-url`) neemt hij de foto van de site (schema.org/Open Graph) of kopieert hij de foto van
-  het Instagram-bericht naar de bucket; anders Pexels (Hulpkok en Chef-kok), en alleen bij Chef-kok desnoods een AI-plaatje.
+  (boodschappen via een koppelcode, voor Siri/iPhone-opdrachten; tabel `link_tokens`, alleen de hash wordt bewaard).
+  Chefke zoekt foto's bij Pexels (tool `propose_recipe_image`); sleutel `PEXELS_API_KEY` staat in GitHub-secrets en wordt
+  door `supabase/plaatjes-sleutels.sh` in Supabase gezet (beta en productie). Bij een link-import (`recipe-from-url`) neemt
+  hij de foto van de site (schema.org/Open Graph), anders Pexels (Hulpkok en Chef-kok). Instagram-fotolinks verlopen: die niet.
+  Opgeheven functies haalt `supabase/functies-opruimen.sh` bij de uitrol weg uit Supabase.
 - Abonnementen (tabel `plans`): `afwasser` (gratis proefversie: limieten per week, tot 25 recepten, geen Siri),
   `hulpkok` (€1 p/m, limieten per dag), `chef` (Chef-kok, €2 p/m, onbeperkt). Betalen is nog niet gekoppeld.
-  Plaatjes bij recepten: `plans.daily_ai_images` (0 = niet in het abonnement; Hulpkok 1, Chef-kok 10 AI-plaatjes per dag).
+  Foto's zoeken bij recepten: alleen als `plans.daily_ai_images` niet 0 is (Hulpkok en Chef-kok).
 
 ## Regels
 - **Vertalingen:** Nederlandse tekst is de sleutel (`t('...')`, `plural(...)`). Elke sleutel moet in
@@ -45,6 +44,9 @@ Antwoord de gebruiker in het **Nederlands**.
   SMTP-gegevens staan in GitHub-secrets `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` (zelfde voor beta en productie).
   `supabase/mail/instellen.sh` zet bij elke uitrol de afzender en de templates uit `supabase/mail/templates.mjs` in Supabase.
   Mails in de taal van de gebruiker via `user_metadata.lang` (Go-template, anders Nederlands); de app slaat die taal op.
+- **Plaatjes:** voorlopig **geen plaatjes opslaan in Supabase** (geen Storage, geen AI-plaatjes): bij recepten alleen
+  links naar foto's buiten ons platform (site van het recept, Pexels). Zelf foto's van willekeurige websites kopiëren:
+  nee (auteursrecht). De lege bucket `recept-plaatjes` uit een eerdere migratie wordt niet gebruikt.
 - Beta-uiterlijk via `VITE_OMGEVING=beta` (label, naam, kleur) en `beta-icons/` (iconen met BETA-label).
 
 ## Controleren voor je pusht

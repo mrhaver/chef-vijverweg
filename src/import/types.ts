@@ -29,7 +29,7 @@ export interface RecipeDraft {
   tags?: string[];
   source?: string;
   image_url?: string;
-  /** Maker van de foto ("Naam / Pexels" of "AI"); vervalt als je de link aanpast */
+  /** Maker van de foto ("Naam / Pexels"); vervalt als je de link aanpast */
   image_credit?: string | null;
   /** Andere foto's om uit te kiezen (Pexels), bv. als de bron zelf geen foto had */
   image_options?: ImageOption[];

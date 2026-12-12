@@ -1,4 +1,5 @@
-// Plaatjes bij recepten: foto's zoeken bij Pexels en een opdracht maken voor de beeld-AI.
+// Plaatjes bij recepten: foto's zoeken bij Pexels en de hoofdfoto van een receptsite vinden.
+// We bewaren alleen links naar foto's buiten ons platform, geen plaatjes in Supabase.
 // Geen Deno-specifieke code, zodat de tests (vitest) dit bestand ook kunnen laden.
 
 export interface PexelsFoto {
@@ -38,7 +39,7 @@ export function pexelsFotos(body: unknown, max = 3): PexelsFoto[] {
   return out;
 }
 
-/** Zoek foto's bij Pexels. Zonder sleutel of bij een fout: geen foto's (dan kan de AI er nog een maken). */
+/** Zoek foto's bij Pexels. Zonder sleutel of bij een fout: geen foto's. */
 export async function zoekPexels(query: string, apiKey: string | undefined, max = 3): Promise<PexelsFoto[]> {
   const q = query.trim().slice(0, 100);
   if (!apiKey || !q) return [];
@@ -54,19 +55,6 @@ export async function zoekPexels(query: string, apiKey: string | undefined, max 
     console.error('Pexels', e);
     return [];
   }
-}
-
-/** Opdracht voor de beeld-AI: altijd een foto van eten, zonder tekst of mensen. */
-export function plaatjePrompt(title: string, beschrijving: string | null | undefined): string {
-  const clean = (s: string, n: number) => s.replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
-  const dish = clean(title, 120);
-  const extra = beschrijving ? clean(beschrijving, 300) : '';
-  return [
-    `Appetizing, realistic food photograph of the dish "${dish}".`,
-    extra && `Details: ${extra}.`,
-    'Served on a plate on a kitchen table, natural daylight, shallow depth of field, landscape composition.',
-    'No text, no letters, no logos, no people, no hands.',
-  ].filter(Boolean).join(' ');
 }
 
 const decode = (s: string) =>
@@ -119,15 +107,4 @@ export function siteAfbeelding(html: string, jsonLdImage: unknown, base: string)
     }
   }
   return null;
-}
-
-/** Foto en maker uit de embed-pagina van een Instagram-bericht. */
-export function instagramAfbeelding(html: string): { url: string; user: string | null } | null {
-  const tag = html.match(/<img\b[^>]*class=["'][^"']*EmbeddedMediaImage[^"']*["'][^>]*>/i)?.[0];
-  const src = tag?.match(/\bsrc=["']([^"']+)["']/i)?.[1];
-  if (!src) return null;
-  const url = decode(src);
-  if (!/^https:\/\/[^/]*(cdninstagram\.com|fbcdn\.net)\//i.test(url)) return null;
-  const user = html.match(/class=["'][^"']*(?:UsernameText|CaptionUsername)[^"']*["'][^>]*>\s*([\w.]{1,30})\s*</i)?.[1] ?? null;
-  return { url, user };
 }
