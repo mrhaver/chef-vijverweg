@@ -68,3 +68,66 @@ export function plaatjePrompt(title: string, beschrijving: string | null | undef
     'No text, no letters, no logos, no people, no hands.',
   ].filter(Boolean).join(' ');
 }
+
+const decode = (s: string) =>
+  s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#039;|&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#x2F;/gi, '/');
+
+/** Waarde van een meta-tag (property of name), in welke volgorde de attributen ook staan. */
+function metaContent(html: string, name: string): string | null {
+  const re = new RegExp(`<meta\\b[^>]*(?:property|name|itemprop)=["']${name.replace(/[.:]/g, '\\$&')}["'][^>]*>`, 'i');
+  const tag = html.match(re)?.[0];
+  const content = tag?.match(/content=["']([^"']+)["']/i)?.[1];
+  return content ? decode(content).trim() : null;
+}
+
+/** Alle plekken waar een receptsite zijn hoofdfoto noemt, in volgorde van voorkeur. */
+function imageFromJsonLd(v: unknown): string | null {
+  if (typeof v === 'string') return v;
+  if (Array.isArray(v)) {
+    for (const x of v) {
+      const found = imageFromJsonLd(x);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (v && typeof v === 'object') {
+    const o = v as Record<string, unknown>;
+    return imageFromJsonLd(o.url ?? o.contentUrl ?? null);
+  }
+  return null;
+}
+
+/** Hoofdfoto van een receptpagina: schema.org, Open Graph, Twitter of image_src; relatieve links worden volledig. */
+export function siteAfbeelding(html: string, jsonLdImage: unknown, base: string): string | null {
+  const candidates = [
+    imageFromJsonLd(jsonLdImage),
+    metaContent(html, 'og:image:secure_url'),
+    metaContent(html, 'og:image'),
+    metaContent(html, 'og:image:url'),
+    metaContent(html, 'twitter:image'),
+    metaContent(html, 'twitter:image:src'),
+    metaContent(html, 'image'),
+    html.match(/<link\b[^>]*rel=["']image_src["'][^>]*href=["']([^"']+)["']/i)?.[1] ?? null,
+  ];
+  for (const c of candidates) {
+    if (!c || /^data:/i.test(c.trim())) continue;
+    try {
+      const url = new URL(decode(c.trim()), base);
+      if (url.protocol === 'https:' || url.protocol === 'http:') return url.toString();
+    } catch {
+      /* ongeldige link: volgende proberen */
+    }
+  }
+  return null;
+}
+
+/** Foto en maker uit de embed-pagina van een Instagram-bericht. */
+export function instagramAfbeelding(html: string): { url: string; user: string | null } | null {
+  const tag = html.match(/<img\b[^>]*class=["'][^"']*EmbeddedMediaImage[^"']*["'][^>]*>/i)?.[0];
+  const src = tag?.match(/\bsrc=["']([^"']+)["']/i)?.[1];
+  if (!src) return null;
+  const url = decode(src);
+  if (!/^https:\/\/[^/]*(cdninstagram\.com|fbcdn\.net)\//i.test(url)) return null;
+  const user = html.match(/class=["'][^"']*(?:UsernameText|CaptionUsername)[^"']*["'][^>]*>\s*([\w.]{1,30})\s*</i)?.[1] ?? null;
+  return { url, user };
+}

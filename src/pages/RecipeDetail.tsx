@@ -18,6 +18,7 @@ import { toISODate } from '../lib/dates';
 import { formatAmount, scaleQuantity } from '../lib/quantity';
 import { useAsync } from '../lib/useAsync';
 import { t } from '../i18n';
+import { creditText } from '../lib/credit';
 
 export default function RecipeDetail() {
   const { id } = useParams();
@@ -64,7 +65,7 @@ export default function RecipeDetail() {
       {recipe.image_url && <img className="hero-img" src={recipe.image_url} alt="" />}
       {recipe.image_url && recipe.image_credit && (
         <p className="image-credit muted small">
-          {recipe.image_credit === 'AI' ? t('Plaatje gemaakt door AI') : t('Foto: {wie}', { wie: recipe.image_credit })}
+          {creditText(recipe.image_credit)}
         </p>
       )}
       <h1>{recipe.title}</h1>

@@ -4,9 +4,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { taalVan, vertaalAntwoord } from '../_shared/taal.ts';
 import { plaatjePrompt } from '../_shared/plaatjes.ts';
-
-const BUCKET = 'recept-plaatjes';
-const MODEL = Deno.env.get('OPENAI_IMAGE_MODEL') || 'gpt-image-1-mini';
+import { AI_MODEL as MODEL, BUCKET, bewaarPlaatje, maakAiPlaatje, PlaatjeFout } from '../_shared/aiplaatje.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -50,33 +48,15 @@ async function handle(req: Request): Promise<Response> {
   const cancel = () => admin.from('ai_usage').delete().eq('id', usageId);
 
   try {
-    const res = await fetch('https://api.openai.com/v1/images/generations', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${openaiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: MODEL,
-        prompt: plaatjePrompt(recipe.title, extra),
-        n: 1,
-        size: '1536x1024',
-        quality: 'low',
-        output_format: 'webp',
-        output_compression: 75,
-      }),
-      signal: AbortSignal.timeout(90_000),
-    });
-    const out = await res.json().catch(() => null);
-    const b64 = out?.data?.[0]?.b64_json;
-    if (!res.ok || typeof b64 !== 'string') {
-      console.error('OpenAI', res.status, JSON.stringify(out?.error ?? out).slice(0, 500));
+    let bytes: Uint8Array;
+    try {
+      bytes = await maakAiPlaatje(openaiKey, plaatjePrompt(recipe.title, extra));
+    } catch (e) {
       await cancel();
-      const blocked = out?.error?.code === 'moderation_blocked';
+      const blocked = e instanceof PlaatjeFout && e.blocked;
       return json({ error: blocked ? 'De AI wilde dit plaatje niet maken.' : 'Het maken van het plaatje lukte niet. Probeer het nog eens.', code: 'ai_error' }, 502);
     }
-    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-    const path = `${householdId}/${recipe.id}-${crypto.randomUUID()}.webp`;
-    const { error: upError } = await admin.storage.from(BUCKET).upload(path, bytes, { contentType: 'image/webp', cacheControl: '31536000' });
-    if (upError) throw upError;
-    const imageUrl = admin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+    const { url: imageUrl, path } = await bewaarPlaatje(admin, householdId, recipe.id, bytes, 'image/webp');
 
     const { error: updError } = await userDb.from('recipes').update({ image_url: imageUrl, image_credit: 'AI' }).eq('id', recipe.id);
     if (updError) {

@@ -533,6 +533,9 @@ button.link.danger-link { color: var(--danger); flex-shrink: 0; }
 .photo-option.chosen { border-color: var(--green); }
 .photo-credit { display: block; width: 100%; text-align: left; font-size: 0.72rem; color: var(--muted, #777); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px 2px; }
 .image-chosen { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 10px; }
+.form-img { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.form-img img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 10px; }
+.stack-sm { display: flex; flex-direction: column; gap: 4px; }
 .image-credit { margin: -6px 0 8px; text-align: right; font-size: 0.75rem; }
 .done-label { color: var(--green); display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
 label.check-row { flex-direction: row; align-items: center; gap: 10px; font-size: 1rem; color: var(--text, inherit); }

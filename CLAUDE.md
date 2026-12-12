@@ -26,6 +26,8 @@ Antwoord de gebruiker in het **Nederlands**.
   en `recipe-image` (AI-plaatje via OpenAI, in de openbare bucket `recept-plaatjes`). Chefke zoekt foto's bij Pexels
   (tool `propose_recipe_image`); sleutels `PEXELS_API_KEY` en `OPENAI_API_KEY` staan in GitHub-secrets en worden door
   `supabase/plaatjes-sleutels.sh` in Supabase gezet (beta en productie). Zelf foto's van willekeurige websites kopiëren: nee (auteursrecht).
+  Bij een link-import (`recipe-from-url`) neemt hij de foto van de site (schema.org/Open Graph) of kopieert hij de foto van
+  het Instagram-bericht naar de bucket; anders Pexels (Hulpkok en Chef-kok), en alleen bij Chef-kok desnoods een AI-plaatje.
 - Abonnementen (tabel `plans`): `afwasser` (gratis proefversie: limieten per week, tot 25 recepten, geen Siri),
   `hulpkok` (€1 p/m, limieten per dag), `chef` (Chef-kok, €2 p/m, onbeperkt). Betalen is nog niet gekoppeld.
   Plaatjes bij recepten: `plans.daily_ai_images` (0 = niet in het abonnement; Hulpkok 1, Chef-kok 10 AI-plaatjes per dag).

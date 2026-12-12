@@ -4,6 +4,8 @@ import Anthropic from 'npm:@anthropic-ai/sdk';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { taalVan, vertaalAntwoord } from '../_shared/taal.ts';
 import { laadCatalogus, type Catalogus } from '../_shared/catalogus.ts';
+import { instagramAfbeelding, plaatjePrompt, siteAfbeelding, zoekPexels, type PexelsFoto } from '../_shared/plaatjes.ts';
+import { AI_MODEL, bewaarPlaatje, kopieerPlaatje, maakAiPlaatje } from '../_shared/aiplaatje.ts';
 
 const MODEL = 'claude-haiku-5-5';
 const MAX_PAGE_BYTES = 3_000_000;
@@ -198,13 +200,6 @@ function minutes(v: unknown): number | null {
   return total || null;
 }
 
-function image(v: unknown): string | null {
-  if (typeof v === 'string') return v;
-  if (Array.isArray(v)) return image(v[0]);
-  if (v && typeof v === 'object') return image((v as Record<string, unknown>).url);
-  return null;
-}
-
 /** Recept uit JSON-LD in een eenvoudige vorm, ook bruikbaar zonder AI (bij bereikte limiet). */
 export function simpleFromJsonLd(r: JsonLdRecipe) {
   const yieldRaw = Array.isArray(r.recipeYield) ? r.recipeYield[0] : r.recipeYield;
@@ -220,7 +215,7 @@ export function simpleFromJsonLd(r: JsonLdRecipe) {
 }
 
 /** Instagram: het onderschrift via de openbare embed-pagina ophalen (de gewone pagina vraagt om in te loggen). */
-async function instagramCaption(url: URL): Promise<{ text: string } | null> {
+async function instagramCaption(url: URL): Promise<{ text: string; image: { url: string; user: string | null } | null } | null> {
   const code = url.pathname.match(/^\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]+)/)?.[2];
   if (!code) throw new UserError('Dit is geen link naar een Instagram-bericht. Open het bericht, tik op ··· en kies "Link kopiëren".', 'invalid_url');
   const { html } = await fetchPage(new URL(`https://www.instagram.com/p/${code}/embed/captioned/`));
@@ -228,7 +223,7 @@ async function instagramCaption(url: URL): Promise<{ text: string } | null> {
     ?? html.match(/<div class="Caption"[^>]*>([\s\S]*?)<\/div>/)?.[1];
   if (block) {
     const text = htmlToText(block.replace(/<a[^>]+class="CaptionUsername"[\s\S]*?<\/a>/, ''));
-    if (text.length > 20) return { text };
+    if (text.length > 20) return { text, image: instagramAfbeelding(html) };
   }
   return null;
 }
@@ -290,9 +285,10 @@ const nullable = (type: string) => ({ anyOf: [{ type }, { type: 'null' }] });
 const schema = ({ categories: CATEGORIES, units: UNITS }: Catalogus) => ({
   type: 'object',
   additionalProperties: false,
-  required: ['is_recipe', 'title', 'description', 'servings', 'prep_minutes', 'tags', 'ingredients', 'steps'],
+  required: ['is_recipe', 'title', 'description', 'servings', 'prep_minutes', 'tags', 'ingredients', 'steps', 'image_query'],
   properties: {
     is_recipe: { type: 'boolean' },
+    image_query: { type: 'string' },
     title: { type: 'string' },
     description: nullable('string'),
     servings: nullable('integer'),
@@ -336,7 +332,48 @@ Regels:
   - category: de supermarktafdeling.
   - existing_ingredient: staat precies hetzelfde product in de lijst met bestaande ingrediënten (ook bij meervoud, verkleinwoord of andere schrijfwijze, bv. "uien" → "Ui", "knoflookteentjes" → "Knoflook"), geef dan exact die naam uit de lijst. Anders null. Koppel nooit aan een ander product, ook niet uit dezelfde afdeling: pasta is geen rijst, rode ui is geen ui, kookroom is geen slagroom. Twijfel je, geef dan null.
 - steps: de bereidingsstappen als losse, volledige zinnen, zonder nummering.
+- image_query: korte ENGELSE zoekterm (2-4 woorden) om een foto van dit gerecht te vinden in een fotobank, bv. "beef stew", "pasta pesto chicken".
 - Staat er geen recept in de tekst (geen ingrediënten of bereiding): is_recipe = false en laat de rest leeg.`;
+
+// ---------------------------------------------------------------
+// Plaatje bij het ingelezen recept
+// ---------------------------------------------------------------
+type Db = ReturnType<typeof createClient>;
+
+async function kiesPlaatje(o: {
+  userDb: Db; admin: Db; householdId: string; userId: string;
+  imageUrl: string | null; instaImage: { url: string; user: string | null } | null; title: string; query: unknown;
+}): Promise<{ image_url: string | null; image_credit: string | null; image_options: PexelsFoto[] }> {
+  if (o.imageUrl) return { image_url: o.imageUrl, image_credit: null, image_options: [] };
+  if (o.instaImage) {
+    const copied = await kopieerPlaatje(o.admin, o.householdId, 'instagram', o.instaImage.url);
+    if (copied) return { image_url: copied, image_credit: o.instaImage.user ? `@${o.instaImage.user} / Instagram` : 'Instagram', image_options: [] };
+  }
+  const none = { image_url: null, image_credit: null, image_options: [] };
+  // Pexels en AI-plaatjes alleen als plaatjes in het abonnement zitten (Hulpkok en Chef-kok)
+  const { data: q } = await o.userDb.rpc('ai_quota');
+  const quota = q as { plan?: string; image_limit?: number | null } | null;
+  if (!quota || quota.image_limit === 0 || quota.image_limit === undefined) return none;
+  const query = typeof o.query === 'string' && o.query.trim() ? o.query : o.title;
+  const options = await zoekPexels(query, Deno.env.get('PEXELS_API_KEY'));
+  if (options.length) return { image_url: options[0].url, image_credit: `${options[0].photographer} / Pexels`, image_options: options };
+
+  // Desnoods een AI-plaatje, alleen bij Chef-kok (telt als AI-plaatje)
+  const openaiKey = Deno.env.get('OPENAI_API_KEY');
+  if (quota.plan !== 'chef' || !openaiKey) return none;
+  const { data: usageId, error } = await o.admin.rpc('reserve_ai', { p_household: o.householdId, p_user: o.userId, p_kind: 'recipe_image' });
+  if (error) return none; // limiet bereikt: dan maar zonder plaatje
+  try {
+    const bytes = await maakAiPlaatje(openaiKey, plaatjePrompt(o.title, typeof o.query === 'string' ? o.query : null));
+    const { url } = await bewaarPlaatje(o.admin, o.householdId, 'import', bytes, 'image/webp');
+    await o.admin.from('ai_usage').update({ model: AI_MODEL }).eq('id', usageId);
+    return { image_url: url, image_credit: 'AI', image_options: [] };
+  } catch (e) {
+    console.error('AI-plaatje bij import', e);
+    await o.admin.from('ai_usage').delete().eq('id', usageId);
+    return none;
+  }
+}
 
 // ---------------------------------------------------------------
 async function handle(req: Request): Promise<Response> {
@@ -368,6 +405,7 @@ async function handle(req: Request): Promise<Response> {
     let pageText = '';
     let jsonLd: JsonLdRecipe | null = null;
     let imageUrl: string | null = null;
+    let instaImage: { url: string; user: string | null } | null = null;
     let finalUrl = url;
     if (isInstagram) {
       const ig = await instagramCaption(url).catch((e) => { if (e instanceof UserError && e.code === 'invalid_url') throw e; return null; });
@@ -375,12 +413,12 @@ async function handle(req: Request): Promise<Response> {
         throw new UserError('Instagram gaf het onderschrift niet vrij (privéaccount of geblokkeerd). Maak een screenshot van het recept en gebruik "Van foto".', 'blocked', 502);
       }
       pageText = ig.text;
-      imageUrl = null; // Instagram-afbeeldingslinks verlopen na een tijdje, dus niet bewaren
+      instaImage = ig.image; // Instagram-links verlopen: na het lezen kopiëren we de foto naar onze eigen opslag
     } else {
       const page = await fetchPage(url);
       finalUrl = page.url;
       jsonLd = findJsonLdRecipe(page.html);
-      imageUrl = image(jsonLd?.image) ?? meta(page.html, 'og:image');
+      imageUrl = siteAfbeelding(page.html, jsonLd?.image, finalUrl.toString());
       const title = asText(page.html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '');
       const description = meta(page.html, 'og:description') ?? meta(page.html, 'description') ?? '';
       const main = page.html.match(/<(article|main)\b[\s\S]*<\/\1>/i)?.[0] ?? page.html;
@@ -448,8 +486,12 @@ async function handle(req: Request): Promise<Response> {
       output_tokens: message.usage.output_tokens,
     }).eq('id', usageId);
 
+    // 4. Een plaatje erbij: van de site of Instagram, anders Pexels, en bij Chef-kok desnoods een AI-plaatje
+    const plaatje = await kiesPlaatje({ userDb, admin, householdId, userId: user.id, imageUrl, instaImage, title: recipe.title, query: recipe.image_query });
+    delete recipe.image_query;
+
     const { data: quota } = await userDb.rpc('ai_quota');
-    return json({ recipe: { ...recipe, image_url: imageUrl, source: finalUrl.toString() }, quota });
+    return json({ recipe: { ...recipe, ...plaatje, source: finalUrl.toString() }, quota });
   } catch (e) {
     if (usageId != null) await admin.from('ai_usage').delete().eq('id', usageId);
     if (e instanceof UserError) return json({ error: e.message, code: e.code, ...e.extra }, e.status);

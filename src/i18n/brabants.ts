@@ -445,4 +445,5 @@ export const brabants: Record<string, string> = {
   "Bekijk recept": "Bekijk recepke",
   "Plaatje gemaakt door AI": "Plaatje gemaakt door de AI",
   "Foto: {wie}": "Foto: {wie}",
+  "Andere foto kiezen": "Andere foto kiezen",
 };

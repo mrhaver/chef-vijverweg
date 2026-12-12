@@ -14,6 +14,12 @@ export interface DraftIngredient {
   existing?: boolean;
 }
 
+export interface ImageOption {
+  url: string;
+  thumb: string;
+  photographer: string;
+}
+
 export interface RecipeDraft {
   title: string;
   description?: string;
@@ -25,6 +31,8 @@ export interface RecipeDraft {
   image_url?: string;
   /** Maker van de foto ("Naam / Pexels" of "AI"); vervalt als je de link aanpast */
   image_credit?: string | null;
+  /** Andere foto's om uit te kiezen (Pexels), bv. als de bron zelf geen foto had */
+  image_options?: ImageOption[];
   ingredients: DraftIngredient[];
   /** Herkende ruwe tekst, om naast het formulier te tonen */
   rawText?: string;

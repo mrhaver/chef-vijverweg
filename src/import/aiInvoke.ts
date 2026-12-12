@@ -29,6 +29,8 @@ export interface AiRecipe {
   }[];
   steps: string[];
   image_url?: string | null;
+  image_credit?: string | null;
+  image_options?: { url: string; thumb: string; photographer: string }[];
   source?: string;
 }
 
@@ -78,6 +80,8 @@ export function aiRecipeToDraft(r: AiRecipe): RecipeDraft {
     steps: r.steps,
     source: r.source,
     image_url: r.image_url ?? undefined,
+    image_credit: r.image_credit ?? null,
+    image_options: Array.isArray(r.image_options) ? r.image_options : undefined,
     ingredients: r.ingredients.map((i) => ({
       name: i.name,
       quantity: i.quantity,

@@ -10,6 +10,7 @@ import { formatQuantity, parseQuantity } from '../lib/quantity';
 import { useCatalog } from '../lib/catalog';
 import { useAsync } from '../lib/useAsync';
 import { t } from '../i18n';
+import { creditText } from '../lib/credit';
 
 interface Props {
   initial: RecipeDraft;
@@ -185,6 +186,31 @@ export default function RecipeForm({ initial, recipeId, onSaved }: Props) {
             {t('Bron')}
             <input value={draft.source ?? ''} onChange={(e) => set('source', e.target.value)} placeholder={t("bv. Boek 'Koken met Oma', p. 12 of een link")} />
           </label>
+          {draft.image_url?.trim() && (
+            <figure className="form-img">
+              <img src={draft.image_url} alt="" />
+              {draft.image_credit && <figcaption className="muted small">{creditText(draft.image_credit)}</figcaption>}
+            </figure>
+          )}
+          {(draft.image_options?.length ?? 0) > 1 && (
+            <div className="stack-sm">
+              <span className="muted small">{t('Andere foto kiezen')}</span>
+              <div className="photo-pick">
+                {draft.image_options!.map((p) => (
+                  <button
+                    key={p.url}
+                    type="button"
+                    className={`photo-option${draft.image_url === p.url ? ' chosen' : ''}`}
+                    aria-label={t('Kies deze foto')}
+                    onClick={() => setDraft((d) => ({ ...d, image_url: p.url, image_credit: `${p.photographer} / Pexels` }))}
+                  >
+                    <img src={p.thumb} alt="" loading="lazy" />
+                    <span className="photo-credit">{p.photographer}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <label>
             {t('Link naar foto (optioneel)')}
             <input type="url" value={draft.image_url ?? ''} onChange={(e) => setDraft((d) => ({ ...d, image_url: e.target.value, image_credit: null }))} placeholder="https://…" />

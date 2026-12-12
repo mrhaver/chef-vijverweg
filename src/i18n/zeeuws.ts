@@ -462,4 +462,5 @@ export const zeeuws: Record<string, string> = {
   "Bekijk recept": "Bekijk ’t recept",
   "Plaatje gemaakt door AI": "Plaatje gemaakt deur de AI",
   "Foto: {wie}": "Foto: {wie}",
+  "Andere foto kiezen": "Een aore foto kiezen",
 };
