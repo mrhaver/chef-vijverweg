@@ -638,7 +638,9 @@ select.inline-select { width: auto; }
   padding: 14px 16px; min-height: 48px; -webkit-tap-highlight-color: transparent;
 }
 .fold-head::-webkit-details-marker { display: none; }
-.fold-title { display: flex; align-items: center; gap: 8px; font-weight: 600; flex: 1; min-width: 0; }
+/* Zelfde kop voor inklapbare kaarten en links in Meer: groen, vet, met icoon */
+.fold-title, .link-title { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--green); flex: 1; min-width: 0; }
+.list-link { gap: 8px; min-height: 48px; }
 .fold-extra { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
 .fold-chevron { flex: none; transition: transform 0.2s; }
 .fold[open] .fold-chevron { transform: rotate(180deg); }

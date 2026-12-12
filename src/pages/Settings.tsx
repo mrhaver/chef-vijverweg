@@ -1,4 +1,4 @@
-import { ChevronRight, Download, Home, Languages, LayoutGrid, LogOut, Mic, ShieldCheck, UserPlus } from 'lucide-react';
+import { ChevronRight, CreditCard, Download, Home, Languages, LayoutGrid, LogOut, Mic, ShieldCheck, UserPlus } from 'lucide-react';
 import { Kaart } from '../components/Kaart';
 import { Link } from 'react-router-dom';
 import { useCatalog } from '../lib/catalog';
@@ -46,24 +46,25 @@ export default function Settings() {
   return (
     <main className="page">
       <h1>{t('Meer')}</h1>
-      {NAV_ITEMS.some((i) => !inNav(i.id)) && (
-        <section>
-          <ul className="list">
-            {NAV_ITEMS.filter((i) => !inNav(i.id)).map((i) => (
-              <li key={i.id}>
-                <Link className="list-link" to={i.path}>
-                  <span className="row"><i.icon size={20} /> {i.label()}</span>
-                  <ChevronRight size={18} className="muted" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <ul className="list">
+        {[
+          ...NAV_ITEMS.filter((i) => !inNav(i.id)).map((i) => ({ to: i.path, icon: i.icon, label: i.label(), extra: null as string | null })),
+          { to: '/abonnement', icon: CreditCard, label: t('Abonnement'), extra: quota?.plan_name ?? null },
+          ...(device === 'ios' ? [{ to: '/koppelingen', icon: Mic, label: t('Koppelingen (Siri)'), extra: null }] : []),
+          ...(isAdmin ? [{ to: '/beheer', icon: ShieldCheck, label: t('Beheer'), extra: null }] : []),
+        ].map((l) => (
+          <li key={l.to}>
+            <Link className="list-link" to={l.to}>
+              <span className="link-title"><l.icon size={18} /> {l.label}</span>
+              {l.extra && <span className="fold-extra muted small">{l.extra}</span>}
+              <ChevronRight size={18} className="muted" />
+            </Link>
+          </li>
+        ))}
+      </ul>
       <Kaart id="huishouden" standaardOpen titel={<><Home size={18} /> {t('Huishouden: {name}', { name: household!.name })}</>}>
         <div className="info-rows">
           <p>{t('Uitnodigingscode')}: <strong className="code">{household!.invite_code}</strong></p>
-          {quota && <p>{t('Abonnement')}: <strong>{quota.plan_name}</strong> <Link to="/abonnement" className="small">{t('Bekijken')}</Link></p>}
         </div>
         <button onClick={shareInvite}><UserPlus size={18} /> {t('Iemand uitnodigen')}</button>
         <h3>{t('Leden')}</h3>
@@ -75,18 +76,6 @@ export default function Settings() {
           ))}
         </ul>
       </Kaart>
-      {device === 'ios' && (
-        <section>
-          <ul className="list">
-            <li>
-              <Link className="list-link" to="/koppelingen">
-                <span className="row"><Mic size={20} /> {t('Koppelingen (Siri)')}</span>
-                <ChevronRight size={18} className="muted" />
-              </Link>
-            </li>
-          </ul>
-        </section>
-      )}
       <Kaart id="taal" titel={<><Languages size={18} /> {t('Taal')}</>} extra={LANGUAGES.find((l) => l.id === getLang())?.label}>
         <label className="field">
           <select aria-label={t('Taal')} value={getLang()} onChange={(e) => setLang(e.target.value as Lang)}>
@@ -109,12 +98,6 @@ export default function Settings() {
           </label>
         ))}
       </Kaart>
-      {isAdmin && (
-        <section className="card stack">
-          <Link className="button" to="/beheer"><ShieldCheck size={18} /> {t('Beheer')}</Link>
-          <p className="muted small">{t('Categorieën, eenheden en abonnementen voor alle huishoudens.')}</p>
-        </section>
-      )}
       <section className="card stack">
         <p className="muted">
           {t('Ingelogd als {name} ({email})', { name: displayName ?? '', email: session?.user.email ?? '' })}
